@@ -18,6 +18,7 @@ namespace lab::implication
         [[nodiscard]] std::vector<lesson::ControlGroup> Controls() const override;
         [[nodiscard]] std::vector<lesson::ReadOut> ReadOuts(const std::vector<float>& shown) const override;
         [[nodiscard]] ui::stage::StageViewConfig StartView() const override;
+        [[nodiscard]] std::vector<float> RestValues() const override;
         void BuildScene(ui::stage::Stage& stage, const std::vector<float>& shown) const override;
 
     protected:
@@ -25,7 +26,7 @@ namespace lab::implication
         [[nodiscard]] lesson::PosedQuestion PoseCheck(std::uint32_t seed) const override;
         [[nodiscard]] std::vector<lesson::Paragraph> TestParagraphs() const override;
         [[nodiscard]] std::vector<lesson::Paragraph> BreakParagraphs() const override;
-        [[nodiscard]] std::vector<float> ValuesFor(bool hypothesisHolds) const override;
+        [[nodiscard]] std::vector<float> ValuesFor(bool holds) const override;
 
     private:
         [[nodiscard]] std::string TaskResult() const;

@@ -44,7 +44,7 @@ jobs:
       - name: Configure
         run: cmake --preset host
       - name: Build
-        run: cmake --build --preset host-Debug --target lab.lesson_test lab.determinant_test lab.app_test engineering-math-visual-lab
+        run: cmake --build --preset host-Debug --target lab.tests engineering-math-visual-lab
       - name: Test
         run: ctest --preset host -R "^lab" -V
       - name: Upload logs

@@ -199,7 +199,7 @@ The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
 | Test    | The converse, the inverse and the contrapositive, then: "Move the point out of the box. Read 'In the ball'." The live numbers say which of the four statements the point breaks. |
 | Break   | "Switch 'the ball fits' off. Look at the point." The point moves into the ball and out of the box. |
 | Prove   | Five lines. The third one names the hypothesis: "r is at most 1. Why: The ball fits in the box." |
-| Keep    | "An 'if … then' claim speaks only when its 'if' part is true. The contrapositive is the same claim in other words. The converse is another claim and needs its own proof." |
+| Keep    | "An 'if … then' claim promises its 'then' part only when its 'if' part is true. The contrapositive is the same claim in other words. The converse is another claim and needs its own proof." |
 | Check   | A drawn radius, and another place: a point outside the box, in the ball or outside the ball. |
 
 ### Part F — The scene
@@ -217,6 +217,7 @@ The scene uses one visual language in every lesson:
 - Colour is never the only signal. Every meaning also has a shape, a label or a word.
 - The learner orbits, pans and zooms at any time, also while the controls are locked.
 - An animation between two maps shows the change of the numbers. The app says that the path is not part of the claim.
+- A step that switches the hypothesis on again changes the scene at once. A move would show the broken state under the hypothesis.
 - A setting turns animations off. The scene then jumps to the end state.
 - Each scene has a named start view, and one key returns to it.
 

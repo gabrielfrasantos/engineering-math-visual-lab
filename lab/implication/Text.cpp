@@ -14,12 +14,13 @@ namespace lab::implication
             claim.conclusion = "The point is in the box.";
             claim.symbols = "p ∈ Ball   ⇒   p ∈ Box";
             claim.legend = {
-                "A proposition is a statement with a proof.",
+                "Here, a proposition is a statement with a proof.",
                 "p is any point.",
                 "∈ means: is in.",
                 "Ball holds every point at distance r or less from the centre.",
                 "Box holds every point whose x, y and z lie from −1 to 1.",
                 "r is the radius of the ball.",
+                "The size of a number is the number without its sign.",
                 "⇒ means: if the left side is true, the right side is true."
             };
             return claim;
@@ -39,10 +40,10 @@ namespace lab::implication
         lesson::Takeaway MakeTakeaway()
         {
             lesson::Takeaway keep;
-            keep.sentence = "An “if … then” claim speaks only when its “if” part is true. The contrapositive is the same claim in other words. "
+            keep.sentence = "An “if … then” claim promises its “then” part only when its “if” part is true. The contrapositive is the same claim in other words. "
                             "The converse is another claim and needs its own proof.";
             keep.embeddedUse = "If a sensor is healthy, its reading is in range. So a reading out of range proves a fault. "
-                               "A reading in range does not prove that the sensor is healthy: a stuck sensor also gives one.";
+                               "A reading in range does not prove that the sensor is healthy: a sensor that is stuck inside the range also gives one.";
             keep.scope = "This holds for every “if … then” claim, not only for a ball and a box.";
             keep.code = exampleText;
             return keep;

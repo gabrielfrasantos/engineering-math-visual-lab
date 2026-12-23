@@ -185,7 +185,8 @@ namespace lab::app
 
     void LessonWindow::Advance()
     {
-        const auto from = lesson->ShowsResult() ? lesson->Values() : lesson->NeutralValues();
+        const auto hypothesisHeld = lesson->HypothesisHolds();
+        const auto from = lesson->ShowsResult() ? lesson->Values() : lesson->RestValues();
 
         if (lesson->Runner().OpenQuestion() != nullptr)
         {
@@ -197,7 +198,9 @@ namespace lab::app
             lesson->Repeat(QRandomGenerator::global()->generate());
 
         ShowStep();
-        MoveFrom(from);
+        // A move away from a broken hypothesis would show the claim fail while the hypothesis is on.
+        if (hypothesisHeld == lesson->HypothesisHolds())
+            MoveFrom(from);
     }
 
     void LessonWindow::ShowStep()

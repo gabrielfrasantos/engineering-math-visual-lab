@@ -31,11 +31,6 @@ namespace lab::implication
         return place;
     }
 
-    bool BallFits(float radius)
-    {
-        return radius <= wall + onSurface;
-    }
-
     Statements Judge(const Place& place)
     {
         return { Implies(place.inBall, place.inBox), Implies(place.inBox, place.inBall), Implies(!place.inBall, !place.inBox), Implies(!place.inBox, !place.inBall) };

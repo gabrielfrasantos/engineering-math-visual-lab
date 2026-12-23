@@ -54,7 +54,6 @@ namespace lab::lesson
         [[nodiscard]] bool Completed() const;
 
         [[nodiscard]] const std::vector<float>& Values() const;
-        [[nodiscard]] const std::vector<float>& NeutralValues() const;
         [[nodiscard]] bool HypothesisHolds() const;
 
         // False while a question is open: the scene and the numbers would show the answer.
@@ -74,6 +73,8 @@ namespace lab::lesson
         [[nodiscard]] virtual std::vector<ControlGroup> Controls() const = 0;
         [[nodiscard]] virtual std::vector<ReadOut> ReadOuts(const std::vector<float>& shown) const = 0;
         [[nodiscard]] virtual ui::stage::StageViewConfig StartView() const = 0;
+        // Where a move starts when the result was hidden before.
+        [[nodiscard]] virtual std::vector<float> RestValues() const;
         virtual void BuildScene(ui::stage::Stage& stage, const std::vector<float>& shown) const = 0;
 
     protected:
@@ -91,6 +92,7 @@ namespace lab::lesson
     private:
         void EnterStep();
         [[nodiscard]] bool Allows(std::size_t index, float value) const;
+        [[nodiscard]] std::vector<Paragraph> VerdictAndTestParagraphs() const;
         [[nodiscard]] std::vector<Paragraph> ClaimParagraphs() const;
         [[nodiscard]] std::vector<Paragraph> ProofParagraphs() const;
         [[nodiscard]] std::vector<Paragraph> KeepParagraphs() const;

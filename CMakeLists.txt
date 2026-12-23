@@ -51,6 +51,8 @@ set_directory_properties(PROPERTIES USE_FOLDERS ON)
 if (LAB_BUILD_TESTS)
     include(CTest)
     emil_enable_testing()
+    # Every lab test joins this target, so CI cannot forget one.
+    add_custom_target(lab.tests)
 endif()
 
 add_subdirectory(lab)

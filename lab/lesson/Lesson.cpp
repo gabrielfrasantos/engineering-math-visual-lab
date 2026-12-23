@@ -47,7 +47,7 @@ namespace lab::lesson
         return values;
     }
 
-    const std::vector<float>& Lesson::NeutralValues() const
+    std::vector<float> Lesson::RestValues() const
     {
         return neutral;
     }
@@ -178,12 +178,7 @@ namespace lab::lesson
             case Step::check:
                 return { { ParagraphStyle::body, runner.OpenQuestion()->prompt }, { ParagraphStyle::note, "Guess. A wrong guess is useful. Your answer is final." } };
             case Step::test:
-            {
-                auto paragraphs = TestParagraphs();
-                paragraphs.insert(paragraphs.begin(), { ParagraphStyle::verdict, runner.LastVerdict() });
-                paragraphs.push_back({ ParagraphStyle::note, "Examples do not prove a claim. The proof does." });
-                return paragraphs;
-            }
+                return VerdictAndTestParagraphs();
             case Step::breaking:
                 return BreakParagraphs();
             case Step::prove:
@@ -194,6 +189,14 @@ namespace lab::lesson
                 break;
         }
         return { { ParagraphStyle::verdict, runner.LastVerdict() }, { ParagraphStyle::body, "The lesson is complete. A repeat uses new numbers." } };
+    }
+
+    std::vector<Paragraph> Lesson::VerdictAndTestParagraphs() const
+    {
+        auto paragraphs = TestParagraphs();
+        paragraphs.insert(paragraphs.begin(), { ParagraphStyle::verdict, runner.LastVerdict() });
+        paragraphs.push_back({ ParagraphStyle::note, "Examples do not prove a claim. The proof does." });
+        return paragraphs;
     }
 
     std::vector<Paragraph> Lesson::ClaimParagraphs() const

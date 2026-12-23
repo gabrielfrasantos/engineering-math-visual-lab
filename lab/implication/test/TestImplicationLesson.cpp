@@ -54,7 +54,7 @@ TEST_F(TestImplicationLesson, opens_the_foundations_track)
 TEST_F(TestImplicationLesson, the_claim_explains_each_symbol)
 {
     AdvanceTo(Step::claim);
-    for (const auto* symbol : { "p ", "∈ ", "Ball ", "Box ", "r ", "⇒ " })
+    for (const auto* symbol : { "p ", "∈ ", "Ball ", "Box ", "r ", "The size of a number ", "⇒ " })
         EXPECT_THAT(lesson.Text().claim.legend, testing::Contains(testing::StartsWith(symbol)));
 }
 
@@ -114,18 +114,19 @@ TEST_F(TestImplicationLesson, the_radius_agrees_with_the_hypothesis)
     EXPECT_TRUE(lesson.SetValue(3, 0.5f));
 
     lesson.SetHypothesis(false);
-    EXPECT_FALSE(BallFits(lesson.Values()[3]));
+    EXPECT_GT(lesson.Values()[3], 1.0f);
     EXPECT_FALSE(lesson.SetValue(3, 1.0f));
     EXPECT_TRUE(lesson.SetValue(3, 1.6f));
 
     lesson.SetHypothesis(true);
-    EXPECT_TRUE(BallFits(lesson.Values()[3]));
+    EXPECT_LE(lesson.Values()[3], 1.0f);
 }
 
 TEST_F(TestImplicationLesson, a_ball_that_does_not_fit_shows_a_counterexample)
 {
     AdvanceTo(Step::breaking);
     EXPECT_THAT(Panel(), HasSubstr(lesson.Text().breaking.task));
+    EXPECT_THAT(Panel(), HasSubstr("While the ball fits, no point is in the ball and outside the box."));
     lesson.SetHypothesis(false);
 
     EXPECT_THAT(Panel(), HasSubstr("The point is in the ball: its distance is 1.2 and the radius is 1.3. It is outside the box: the walls are at 1."));
@@ -142,6 +143,14 @@ TEST_F(TestImplicationLesson, a_broken_hypothesis_does_not_break_the_conclusion_
 
     EXPECT_THAT(Panel(), HasSubstr("This point does not break “ball ⇒ box”. The claim still promises nothing."));
     EXPECT_THAT(Panel(), Not(HasSubstr("The claim no longer promises this.")));
+}
+
+TEST_F(TestImplicationLesson, a_hidden_point_starts_its_move_in_the_ball_that_the_learner_sees)
+{
+    AdvanceTo(Step::breaking);
+    lesson.SetValue(3, 0.6f);
+
+    EXPECT_EQ(lesson.RestValues(), (std::vector<float>{ 0.3f, 0.2f, 0.4f, 0.6f }));
 }
 
 TEST_F(TestImplicationLesson, the_same_hypothesis_again_keeps_the_values)

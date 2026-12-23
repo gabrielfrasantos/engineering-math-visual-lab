@@ -355,6 +355,31 @@ TEST_F(TestLessonWindow, the_hypothesis_changes_the_limits_and_values_of_the_con
     EXPECT_FLOAT_EQ(implication.Values()[3], 1.3f);
 }
 
+TEST_F(TestLessonWindow, never_moves_from_a_broken_hypothesis_to_a_valid_one)
+{
+    GoToTest();
+    Find<QCheckBox>("hypothesis").click();
+    window.SetAnimations(true);
+    Click("primary");
+
+    EXPECT_TRUE(lesson.HypothesisHolds());
+    EXPECT_FALSE(window.Animating());
+}
+
+TEST_F(TestLessonWindow, a_change_of_lesson_replaces_the_controls)
+{
+    lab::implication::ImplicationLesson implication{ 5 };
+    lab::app::LessonWindow other{ { &implication, &lesson } };
+    other.show();
+    EXPECT_EQ(other.findChildren<QDoubleSpinBox*>().size(), 4);
+    other.findChild<QListWidget*>("lessons")->setCurrentRow(1);
+    EXPECT_EQ(other.findChildren<QDoubleSpinBox*>().size(), 9);
+    EXPECT_EQ(other.findChild<QCheckBox*>("hypothesis")->text(), "linear");
+    other.findChild<QListWidget*>("lessons")->setCurrentRow(0);
+    EXPECT_EQ(other.findChildren<QDoubleSpinBox*>().size(), 4);
+    EXPECT_EQ(other.findChild<QCheckBox*>("hypothesis")->text(), "the ball fits");
+}
+
 TEST_F(TestLessonWindow, the_help_menu_opens_the_log_folder)
 {
     testing::StrictMock<testing::MockFunction<void()>> openLogFolder;

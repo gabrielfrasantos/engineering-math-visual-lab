@@ -114,6 +114,7 @@ Scope: host tools that people install and run, GUI or console.
 - Everything is a host tool: the heap is allowed. Mathematics comes from numerical-toolbox-cpp, 3D and widgets from ui-cpp.
   A missing algorithm goes into the toolbox, never into this repository.
 - `lab/lesson/`: the lesson contract and the step machine. `lab/<lesson>/`: one lesson each. Both stay free of Qt.
+  `lab/catalogue/`: owns every lesson, in the recommended order. Its tests check the contract of each lesson.
   `lab/app/`: the window and `main`, the only code that includes Qt.
 - A lesson computes each answer with a toolbox algorithm. Its text holds no hand-written result.
 - A random draw uses `std::mt19937` and `%`, never a `std::` distribution: distributions differ between platforms.

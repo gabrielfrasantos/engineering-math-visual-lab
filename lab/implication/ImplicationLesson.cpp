@@ -99,14 +99,22 @@ namespace lab::implication
         return ToValues(implication::PoseCheck(seed));
     }
 
-    std::vector<float> ImplicationLesson::ValuesFor(bool hypothesisHolds) const
+    std::vector<float> ImplicationLesson::ValuesFor(bool holds) const
     {
-        if (!hypothesisHolds)
+        if (!holds)
             return failingValues;
 
-        auto values = Values();
-        values.at(3) = wall;
-        return values;
+        auto fitting = Values();
+        fitting.at(3) = wall;
+        return fitting;
+    }
+
+    std::vector<float> ImplicationLesson::RestValues() const
+    {
+        // The learner sees the ball while the point is hidden, so only the point moves.
+        auto rest = startValues;
+        rest.at(3) = Values().at(3);
+        return rest;
     }
 
     std::string ImplicationLesson::TaskResult() const
@@ -135,7 +143,7 @@ namespace lab::implication
     std::vector<Paragraph> ImplicationLesson::BreakParagraphs() const
     {
         if (HypothesisHolds())
-            return { { ParagraphStyle::task, Text().breaking.task }, { ParagraphStyle::body, "While the ball fits, no such point exists." } };
+            return { { ParagraphStyle::task, Text().breaking.task }, { ParagraphStyle::body, "While the ball fits, no point is in the ball and outside the box." } };
 
         const auto place = ToPlace(Values());
         if (Judge(place).claim)

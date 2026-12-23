@@ -29,6 +29,5 @@ namespace lab::implication
 
     [[nodiscard]] Point MakePoint(float x, float y, float z);
     [[nodiscard]] Place Locate(const Point& point, float radius);
-    [[nodiscard]] bool BallFits(float radius);
     [[nodiscard]] Statements Judge(const Place& place);
 }
