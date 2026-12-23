@@ -1,5 +1,6 @@
 #include "lab/app/LessonWindow.hpp"
 #include "lab/determinant/DeterminantLesson.hpp"
+#include "lab/implication/ImplicationLesson.hpp"
 #include "ui/backend/qt/QtPaintedWidget.hpp"
 #include <QAbstractButton>
 #include <QAction>
@@ -283,6 +284,9 @@ TEST_F(TestLessonWindow, a_complete_lesson_stays_complete_during_a_repeat)
     Click("primary");
     Click("primary");
     EXPECT_EQ(Find<QListWidget>("lessons").item(0)->text().toStdString(), "Matrices 3 · Determinant (complete)");
+    Answer(0);
+    EXPECT_EQ(lesson.Runner().Current(), Step::test);
+    EXPECT_EQ(Find<QListWidget>("lessons").item(0)->text().toStdString(), "Matrices 3 · Determinant (complete)");
 }
 
 TEST_F(TestLessonWindow, a_lesson_that_the_learner_left_returns_to_its_step)
@@ -313,6 +317,42 @@ TEST_F(TestLessonWindow, a_change_of_lesson_ends_the_animation)
 
     EXPECT_FALSE(window.Animating());
     EXPECT_THAT(Text(), HasSubstr("Determinant: hidden"));
+}
+
+TEST_F(TestLessonWindow, a_hidden_control_appears_after_the_answer)
+{
+    lab::implication::ImplicationLesson implication{ 5 };
+    lab::app::LessonWindow other{ { &implication } };
+    other.SetAnimations(false);
+    other.show();
+    auto* x = other.findChild<QDoubleSpinBox*>("control0");
+    auto* radius = other.findChild<QDoubleSpinBox*>("control3");
+
+    EXPECT_FALSE(x->isVisible());
+    EXPECT_TRUE(radius->isVisible());
+    other.findChild<QAbstractButton*>("primary")->click();
+    EXPECT_FALSE(x->isVisible());
+    other.findChildren<QRadioButton*>().first()->click();
+    other.findChild<QAbstractButton*>("primary")->click();
+    EXPECT_TRUE(x->isVisible());
+}
+
+TEST_F(TestLessonWindow, the_hypothesis_changes_the_limits_and_values_of_the_controls)
+{
+    lab::implication::ImplicationLesson implication{ 5 };
+    lab::app::LessonWindow other{ { &implication } };
+    other.SetAnimations(false);
+    other.show();
+    other.findChild<QAbstractButton*>("primary")->click();
+    other.findChildren<QRadioButton*>().first()->click();
+    other.findChild<QAbstractButton*>("primary")->click();
+    auto* radius = other.findChild<QDoubleSpinBox*>("control3");
+    EXPECT_FLOAT_EQ(radius->maximum(), 1.0f);
+    other.findChild<QCheckBox*>("hypothesis")->click();
+
+    EXPECT_FLOAT_EQ(radius->minimum(), 1.1f);
+    EXPECT_FLOAT_EQ(radius->value(), 1.3f);
+    EXPECT_FLOAT_EQ(implication.Values()[3], 1.3f);
 }
 
 TEST_F(TestLessonWindow, the_help_menu_opens_the_log_folder)

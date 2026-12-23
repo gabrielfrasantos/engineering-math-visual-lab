@@ -12,8 +12,8 @@ break its hypothesis, read the proof and answer one new question.
 
 | Part | State |
 |---|---|
-| Lesson *Determinant* | Works |
-| The other 13 lessons, the two final problems, reviews | Not started |
+| Lessons *If … then* (Foundations 1) and *Determinant* (Matrices 3), lesson list | Work |
+| The other 12 lessons, the two final problems, reviews | Not started |
 | Saved progress, installers, updates, own font | Not started |
 
 The [design document](doc/design/visual-lab.md) describes the complete app.

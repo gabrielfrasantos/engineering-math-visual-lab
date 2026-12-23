@@ -60,6 +60,15 @@ namespace
     };
 }
 
+TEST_F(TestCatalogue, the_recommended_order_starts_with_the_foundations)
+{
+    const auto lessons = catalogue.Lessons();
+
+    ASSERT_EQ(lessons.size(), 2u);
+    EXPECT_EQ(lessons[0]->Text().id, "implication");
+    EXPECT_EQ(lessons[1]->Text().id, "determinant");
+}
+
 TEST_F(TestCatalogue, each_lesson_has_its_own_name_and_place)
 {
     std::set<std::string> ids;

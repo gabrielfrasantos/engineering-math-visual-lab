@@ -36,6 +36,7 @@ namespace lab::app
         void SetUpCode();
 
         std::vector<QDoubleSpinBox*> controls;
+        std::vector<QWidget*> groups;
         QLabel* lock;
         QVBoxLayout* groupLayout;
         QCheckBox* hypothesis;

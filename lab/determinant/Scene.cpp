@@ -1,5 +1,6 @@
 #include "lab/determinant/Scene.hpp"
 #include "lab/lesson/Format.hpp"
+#include "lab/lesson/SceneLanguage.hpp"
 #include "ui/stage/StageBuilder.hpp"
 #include <algorithm>
 #include <cmath>
@@ -12,29 +13,12 @@ namespace lab::determinant
     {
         using namespace ui::stage;
 
-        constexpr float axisLength{ 2.2f };
-        // The stage sorts parts by distance, so an axis in one piece would show through a box.
-        constexpr int axisSegments{ 11 };
-        constexpr float labelGap{ 0.15f };
-        constexpr auto red = ui::Color::Rgb(0xC0392B);
-        constexpr auto green = ui::Color::Rgb(0x229954);
-        constexpr auto blue = ui::Color::Rgb(0x1F5FBF);
-        constexpr auto inputGrey = ui::Color::Rgb(0x6B7280);
-        constexpr auto outputBlue = ui::Color::Rgb(0x3498DB);
-        constexpr auto insideOutOrange = ui::Color::Rgb(0xE67E22);
-        // Keeps a face that turns away from the light readable.
-        constexpr float fillLight{ 0.6f };
-        constexpr std::uint8_t outputOpacity{ 190 };
+        using lesson::inputGrey;
+        using lesson::labelGap;
+        using lesson::outputBlue;
+        using lesson::outputOpacity;
 
-        void AddAxis(Stage& stage, NodeId root, Vector3 direction, ui::Color color, const char* name)
-        {
-            const auto material = stage.AddMaterial(materials::Matte(color));
-            const auto tip = direction * axisLength;
-            for (int i = 0; i < axisSegments; ++i)
-                AddLink(stage, root, tip * (static_cast<float>(i) / axisSegments), tip * (static_cast<float>(i + 1) / axisSegments), 0.012f, material);
-            AddCone(stage, root, 0.04f, labelGap, material, Transform3::AlignZ(tip, tip + direction));
-            stage.AddLabel(root, tip + direction * (2.0f * labelGap), name);
-        }
+        constexpr auto insideOutOrange = ui::Color::Rgb(0xE67E22);
 
         // Above the middle of the solid, so a label stays in the picture when a corner does not.
         Vector3 Above(const Mesh& solid, float gap)
@@ -81,8 +65,7 @@ namespace lab::determinant
                 return;
 
             const auto marker = Above(MapCube(state.map, state.linear, cubeBCentre), 5.0f * labelGap);
-            AddSphere(stage, root, 0.06f, stage.AddMaterial(materials::Matte(red)), Transform3::Translation(marker));
-            stage.AddLabel(root, marker, "Counterexample");
+            lesson::MarkCounterexample(stage, root, marker);
         }
     }
 
@@ -96,12 +79,7 @@ namespace lab::determinant
 
     void BuildScene(Stage& stage, const SceneState& state)
     {
-        stage = Stage{};
-        stage.Lights().fill = fillLight;
-        const auto root = stage.Graph().AddFrame(NodeId{});
-        AddAxis(stage, root, { 1.0f, 0.0f, 0.0f }, red, "x");
-        AddAxis(stage, root, { 0.0f, 1.0f, 0.0f }, green, "y");
-        AddAxis(stage, root, { 0.0f, 0.0f, 1.0f }, blue, "z");
+        const auto root = lesson::StartScene(stage);
 
         if (!state.twoCubes)
         {

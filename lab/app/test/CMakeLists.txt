@@ -5,6 +5,7 @@ lab_add_test(lab.app_test CUSTOM_MAIN
     LINK
         lab.app
         lab.determinant
+        lab.implication
         Qt6::Test
 )
 

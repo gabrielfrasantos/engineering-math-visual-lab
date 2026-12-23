@@ -1,0 +1,6 @@
+#pragma once
+
+namespace lab::implication
+{
+    inline constexpr const char* exampleText = R"example(@EXAMPLE_TEXT@)example";
+}

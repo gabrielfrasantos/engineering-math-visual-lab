@@ -20,6 +20,8 @@ namespace lab::lesson
         float minimum{ 0.0f };
         float maximum{ 0.0f };
         bool showNames{ true };
+        // False while the values would give the answer away.
+        bool visible{ true };
     };
 
     struct ReadOut

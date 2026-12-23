@@ -108,8 +108,12 @@ namespace lab::app
     {
         Clear(*groupLayout);
         controls.clear();
+        groups.clear();
         for (const auto& group : lesson.Controls())
-            groupLayout->addWidget(MakeGroup(group));
+        {
+            groups.push_back(MakeGroup(group));
+            groupLayout->addWidget(groups.back());
+        }
 
         hypothesis->setText(QString::fromStdString(lesson.Text().breaking.hypothesis));
         code->setPlainText(QString::fromStdString(lesson.Text().keep.code));
@@ -134,7 +138,10 @@ namespace lab::app
     void ControlPanel::ShowValues(const lesson::Lesson& lesson)
     {
         std::size_t index = 0;
+        std::size_t box = 0;
         for (const auto& group : lesson.Controls())
+        {
+            groups[box++]->setVisible(group.visible);
             for (std::size_t i = 0; i < group.names.size(); ++i, ++index)
             {
                 auto& control = *controls[index];
@@ -144,6 +151,7 @@ namespace lab::app
                 if (static_cast<float>(control.value()) != lesson.Values()[index])
                     control.setValue(static_cast<double>(lesson.Values()[index]));
             }
+        }
 
         const QSignalBlocker blocker{ hypothesis };
         hypothesis->setChecked(lesson.HypothesisHolds());

@@ -3,11 +3,12 @@
 namespace lab::catalogue
 {
     Catalogue::Catalogue(std::uint32_t seed)
-        : determinant(seed)
+        : implication(seed)
+        , determinant(seed)
     {}
 
     std::vector<lesson::Lesson*> Catalogue::Lessons()
     {
-        return { &determinant };
+        return { &implication, &determinant };
     }
 }

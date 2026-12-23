@@ -2,7 +2,7 @@
 title: "Engineering Math Visual Lab Design"
 type: design
 status: approved
-version: 0.2.0
+version: 0.3.0
 component: "tool-visual-lab"
 date: 2026-12-23
 ---
@@ -12,7 +12,7 @@ date: 2026-12-23
 | Title     | Engineering Math Visual Lab Design |
 | Type      | design                             |
 | Status    | approved                           |
-| Version   | 0.2.0                              |
+| Version   | 0.3.0                              |
 | Component | tool-visual-lab                    |
 | Date      | 2026-12-23                         |
 
@@ -61,7 +61,7 @@ Every lesson has the same seven steps. A lesson teaches exactly one claim.
 | 3. Test    | Moves the scene                                     | Unlocks the controls and gives the verdict                  |
 | 4. Break   | Switches one hypothesis off                         | Shows a case where the conclusion fails                     |
 | 5. Prove   | Opens the proof sketch, or goes on                  | Names the hypothesis or earlier result behind each line     |
-| 6. Keep    | Reads one sentence to remember                      | Shows an embedded use, the algorithm page and the code      |
+| 6. Keep    | Reads one sentence to remember                      | Shows an embedded use, the code, and the algorithm page if one exists |
 | 7. Check   | Answers one new question                            | Gives the verdict and marks the lesson as complete          |
 
 The proof step is the only optional step.
@@ -113,7 +113,8 @@ The app installs with two tracks. The *control* and *signals* tracks follow, and
 | F5 Three ways to prove    | Lemma                | If two different recipes reach the same point, a recipe that is not all zero reaches zero | The two recipes are different    | The closed loop shrinks to nothing                      |
 
 F1 also shows three neighbours of the claim: the converse, the inverse and the contrapositive. Only the
-contrapositive is always equivalent to the claim. F5 proves its one claim directly, by contrapositive and by contradiction.
+contrapositive is always equivalent to the claim. F1 hides the point while a question is open, because the place of the
+point gives the answer away. F5 proves its one claim directly, by contrapositive and by contradiction.
 A *recipe* is the app's word for a set of weights in a linear combination. F5 introduces the formal term.
 
 **Track 1 final problem.** The app states a false claim: "Any three arrows reach every point in space." The learner:
@@ -169,9 +170,11 @@ true vector from known poses. Each step needs one lesson:
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — One lesson in full: M3 Determinant
+### Part E — Two lessons in full
 
-This example fixes the tone and the level of detail.
+These examples fix the tone and the level of detail.
+
+**M3 Determinant:**
 
 | Step    | Text on the screen                                                                                                                                              |
 |---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -185,6 +188,19 @@ This example fixes the tone and the level of detail.
 | Check   | A new matrix with a negative determinant. The question asks for the volume factor and for the orientation.                                                      |
 
 The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
+
+**F1 If … then:** the ball and the box share their centre. The walls of the box are at 1.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Proposition.** If a point is in the ball, it is in the box." |
+| Predict | "The ball has radius 1 and fits in the box. A point is in the box. You do not see where. Is it in the ball?" *Always. For some points, but not for all. Never.* |
+| Verdict | "Wrong. You read the claim backwards. The point (0.9, 0.9, 0.3) is in the box, but its distance from the centre is 1.308 and the radius is 1. The centre is in both." *(for "Always")* |
+| Test    | The converse, the inverse and the contrapositive, then: "Move the point out of the box. Read 'In the ball'." The live numbers say which of the four statements the point breaks. |
+| Break   | "Switch 'the ball fits' off. Look at the point." The point moves into the ball and out of the box. |
+| Prove   | Five lines. The third one names the hypothesis: "r is at most 1. Why: The ball fits in the box." |
+| Keep    | "An 'if … then' claim speaks only when its 'if' part is true. The contrapositive is the same claim in other words. The converse is another claim and needs its own proof." |
+| Check   | A drawn radius, and another place: a point outside the box, in the ball or outside the ball. |
 
 ### Part F — The scene
 
@@ -303,7 +319,7 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 | Lesson          | Scene              | Objects, controls, start view                                 | Within the face budget                             |
 | Lesson          | Break              | One hypothesis, and a case that fails without it              | The failing case is tested                         |
 | Lesson          | Proof sketch       | Ordered lines, each with its reason                           | The reason is a hypothesis or an earlier result    |
-| Lesson          | Keep               | One sentence, embedded use, algorithm page, code extract      | The build compiles and runs the code extract       |
+| Lesson          | Keep               | One sentence, embedded use, algorithm page if one exists, code extract | The build compiles and runs the code extract       |
 | Question        | Answers            | One right answer and two to four wrong answers                | Each wrong answer names its misconception          |
 | Question        | Numbers            | Ranges, margin and a fixed fallback set                       | The fallback set is outside the margin             |
 | Attempt         | Result             | Lesson, step, seed, chosen answer, verdict, time              | Written at commit                                  |

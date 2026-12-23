@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lab/determinant/DeterminantLesson.hpp"
+#include "lab/implication/ImplicationLesson.hpp"
 #include "lab/lesson/Lesson.hpp"
 #include <cstdint>
 #include <vector>
@@ -17,6 +18,7 @@ namespace lab::catalogue
         [[nodiscard]] std::vector<lesson::Lesson*> Lessons();
 
     private:
+        implication::ImplicationLesson implication;
         determinant::DeterminantLesson determinant;
     };
 }

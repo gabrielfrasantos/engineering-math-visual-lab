@@ -1,0 +1,11 @@
+lab_add_test(lab.implication_test
+    SOURCES
+        TestImplicationLesson.cpp
+        TestPlace.cpp
+        TestQuestions.cpp
+        TestScene.cpp
+        Reference.hpp
+    LINK
+        lab.implication
+        ui.backend.recording
+)

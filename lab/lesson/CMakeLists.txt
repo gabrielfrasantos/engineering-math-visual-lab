@@ -10,6 +10,8 @@ lab_add_library(lab.lesson
         Question.hpp
         Runner.cpp
         Runner.hpp
+        SceneLanguage.cpp
+        SceneLanguage.hpp
     LINK
         ui.stage
 )
