@@ -2,7 +2,7 @@
 title: "Engineering Math Visual Lab Design"
 type: design
 status: approved
-version: 0.3.0
+version: 0.4.0
 component: "tool-visual-lab"
 date: 2026-12-23
 ---
@@ -12,7 +12,7 @@ date: 2026-12-23
 | Title     | Engineering Math Visual Lab Design |
 | Type      | design                             |
 | Status    | approved                           |
-| Version   | 0.3.0                              |
+| Version   | 0.4.0                              |
 | Component | tool-visual-lab                    |
 | Date      | 2026-12-23                         |
 
@@ -267,11 +267,19 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 
 ### Part I — Progress
 
-- The app stores progress after each committed answer, so a crash loses no answer.
+- The app stores progress after each step and each committed answer, so a crash loses no answer.
+- The next start opens the last open lesson at the last step reached. The controls return to the numbers of that step.
+- The record holds a fingerprint of each question. If an update changes a question, the lesson starts again and keeps
+  its completion. The app never judges an old answer against a new question.
+- The app stores the record once at start-up, so it reports a folder that it cannot write before the learner answers.
 - A save replaces the old record only after the new record is complete.
 - The app sets an unreadable record aside, starts with empty progress and tells the learner where the old record is.
 - An older app version does not change a record from a newer version. It says so and runs without saving.
-- The learner can export, import and erase all progress.
+- A second copy of the app shows the progress, says that it does not save, and does not save.
+- If a save fails, the app says so, keeps the progress in memory and tries again at the next step.
+- The record is plain text. Its last line counts the lines, so the app detects a record that is cut short.
+- The learner can export, import and erase all progress. An import and an erase ask first. An import of a file that
+  the app cannot read changes nothing.
 - The app sends no progress, usage or personal data anywhere.
 
 ### Part J — Start-up, faults and updates
@@ -324,6 +332,7 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 | Question        | Answers            | One right answer and two to four wrong answers                | Each wrong answer names its misconception          |
 | Question        | Numbers            | Ranges, margin and a fixed fallback set                       | The fallback set is outside the margin             |
 | Attempt         | Result             | Lesson, step, seed, chosen answer, verdict, time              | Written at commit                                  |
+| Bookmark        | Position           | Lesson, step, completion, seeds, fingerprints, answers        | One per lesson                                     |
 | Review entry    | Schedule           | Claim, interval in days, due date                             | At most one entry per claim                        |
 | Progress record | Version            | Version of the record layout                                  | A newer version is read-only for an older app      |
 

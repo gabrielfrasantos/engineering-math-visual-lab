@@ -4,13 +4,16 @@
 #include "ui/backend/qt/QtPaintedWidget.hpp"
 #include "ui/backend/qt/QtTheme.hpp"
 #include <QAction>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenuBar>
 #include <QRandomGenerator>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
 #include <utility>
@@ -68,12 +71,38 @@ namespace lab::app
         splitter->setStretchFactor(1, 1);
         splitter->setChildrenCollapsible(false);
         splitter->setSizes({ 350, 600, 330 });
-        setCentralWidget(splitter);
+        auto* centre = new QWidget{ this };
+        auto* layout = new QVBoxLayout{ centre };
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+        layout->addWidget(BuildNotice());
+        layout->addWidget(splitter, 1);
+        setCentralWidget(centre);
 
         BuildMenus();
         Connect();
         statusBar()->showMessage("Drag to turn the scene. Turn the wheel to zoom.");
         Open(0);
+    }
+
+    QWidget* LessonWindow::BuildNotice()
+    {
+        noticeBar = new QWidget{ this };
+        notice = new QLabel{ noticeBar };
+        notice->setObjectName("notice");
+        notice->setWordWrap(true);
+        notice->setTextFormat(Qt::PlainText);
+        notice->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        auto* close = new QToolButton{ noticeBar };
+        close->setObjectName("closeNotice");
+        close->setText("Close");
+        connect(close, &QToolButton::clicked, noticeBar, &QWidget::hide);
+
+        auto* layout = new QHBoxLayout{ noticeBar };
+        layout->addWidget(notice, 1);
+        layout->addWidget(close);
+        noticeBar->hide();
+        return noticeBar;
     }
 
     QWidget* LessonWindow::BuildLeft()
@@ -125,6 +154,8 @@ namespace lab::app
         animations->setCheckable(true);
         animations->setChecked(true);
 
+        BuildProgressMenu();
+
         auto* helpMenu = menuBar()->addMenu("&Help");
         auto* logFolder = helpMenu->addAction("Open &Log Folder");
         logFolder->setObjectName("openLogFolder");
@@ -135,14 +166,35 @@ namespace lab::app
             });
     }
 
+    void LessonWindow::BuildProgressMenu()
+    {
+        progressMenu = menuBar()->addMenu("&Progress");
+        const auto add = [this](const char* text, const char* name, const std::function<void()>& handler)
+        {
+            auto* action = progressMenu->addAction(text);
+            action->setObjectName(name);
+            action->setEnabled(false);
+            connect(action, &QAction::triggered, this, [&handler]()
+                {
+                    if (handler)
+                        handler();
+                });
+        };
+        add("&Export…", "exportProgress", onExport);
+        add("&Import…", "importProgress", onImport);
+        add("E&rase…", "eraseProgress", onErase);
+    }
+
     void LessonWindow::Connect()
     {
         connect(list, &QListWidget::currentRowChanged, this, &LessonWindow::Open);
         connect(lessonPanel, &LessonPanel::PrimaryPressed, this, &LessonWindow::Advance);
         connect(lessonPanel, &LessonPanel::SecondaryPressed, this, [this]()
             {
-                if (lesson->OpenProof())
-                    ShowStep();
+                if (!lesson->OpenProof())
+                    return;
+                ShowStep();
+                TellStep();
             });
         connect(controlPanel, &ControlPanel::ValueChanged, this, [this](int index, double value)
             {
@@ -174,6 +226,32 @@ namespace lab::app
         controlPanel->SetLesson(*lesson);
         UseStartView();
         ShowStep();
+        TellStep();
+    }
+
+    void LessonWindow::Refresh(std::size_t index)
+    {
+        const QSignalBlocker blocker{ list };
+        list->setCurrentRow(static_cast<int>(index));
+        Open(static_cast<int>(index));
+    }
+
+    void LessonWindow::TellStep()
+    {
+        if (onStep)
+            onStep(*lesson);
+    }
+
+    void LessonWindow::Notify(const QString& text)
+    {
+        notice->setText(text);
+        noticeBar->setVisible(!text.isEmpty());
+    }
+
+    void LessonWindow::EnableProgressMenu(bool enabled)
+    {
+        for (auto* action : progressMenu->actions())
+            action->setEnabled(enabled);
     }
 
     void LessonWindow::UseStartView()
@@ -193,6 +271,8 @@ namespace lab::app
             const auto answer = lessonPanel->ChosenAnswer();
             if (!answer || !lesson->Commit(*answer))
                 return;
+            if (onAnswer)
+                onAnswer(*lesson);
         }
         else if (!lesson->Next())
             lesson->Repeat(QRandomGenerator::global()->generate());
@@ -201,6 +281,7 @@ namespace lab::app
         // A move away from a broken hypothesis would show the claim fail while the hypothesis is on.
         if (hypothesisHeld == lesson->HypothesisHolds())
             MoveFrom(from);
+        TellStep();
     }
 
     void LessonWindow::ShowStep()

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/lesson/Bookmark.hpp"
 #include "lab/lesson/LessonText.hpp"
 #include "lab/lesson/Question.hpp"
 #include "lab/lesson/Runner.hpp"
@@ -69,6 +70,13 @@ namespace lab::lesson
         // Starts again with a prediction and a check that differ from the previous ones.
         void Repeat(std::uint32_t seed);
 
+        [[nodiscard]] Bookmark Mark() const;
+        // Goes on at the bookmark, with the numbers of its step. Returns false when a question changed since then:
+        // the lesson starts again and keeps only its completion.
+        bool Resume(const Bookmark& mark);
+        // Forgets every answer and the completion.
+        void StartOver();
+
         // The limits can depend on the hypothesis. The names and their number cannot.
         [[nodiscard]] virtual std::vector<ControlGroup> Controls() const = 0;
         [[nodiscard]] virtual std::vector<ReadOut> ReadOuts(const std::vector<float>& shown) const = 0;
@@ -91,6 +99,7 @@ namespace lab::lesson
 
     private:
         void EnterStep();
+        void UseValuesOfStep();
         [[nodiscard]] bool Allows(std::size_t index, float value) const;
         [[nodiscard]] std::vector<Paragraph> VerdictAndTestParagraphs() const;
         [[nodiscard]] std::vector<Paragraph> ClaimParagraphs() const;

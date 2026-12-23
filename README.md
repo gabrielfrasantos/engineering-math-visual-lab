@@ -14,7 +14,8 @@ break its hypothesis, read the proof and answer one new question.
 |---|---|
 | Lessons *If … then* (Foundations 1) and *Determinant* (Matrices 3), lesson list | Work |
 | The other 12 lessons, the two final problems, reviews | Not started |
-| Saved progress, installers, updates, own font | Not started |
+| Saved progress, with export, import and erase | Works |
+| Installers, updates, own font | Not started |
 
 The [design document](doc/design/visual-lab.md) describes the complete app.
 
@@ -34,7 +35,7 @@ cmake --preset host && cmake --build --preset host-Release
 ./build/host/lab/app/Release/engineering-math-visual-lab
 ```
 
-If the app does not start, add `--safe-start`: it ignores the saved window layout. *Help ▸ Open Log Folder* shows the log.
+If the app does not start, add `--safe-start`: it ignores the saved window layout and progress, and saves neither. *Help ▸ Open Log Folder* shows the log.
 
 ## Test
 

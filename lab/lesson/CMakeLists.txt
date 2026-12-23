@@ -1,5 +1,6 @@
 lab_add_library(lab.lesson
     SOURCES
+        Bookmark.hpp
         Draw.hpp
         Format.cpp
         Format.hpp

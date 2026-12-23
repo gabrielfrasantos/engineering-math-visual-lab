@@ -8,10 +8,15 @@ lab_add_library(lab.app QT
         LessonPanel.hpp
         LessonWindow.cpp
         LessonWindow.hpp
+        ProgressFile.cpp
+        ProgressFile.hpp
+        ProgressSession.cpp
+        ProgressSession.hpp
         Widgets.cpp
         Widgets.hpp
     LINK
         lab.lesson
+        lab.progress
         ui.backend.qt
         Qt6::Widgets
 )

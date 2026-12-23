@@ -1,4 +1,5 @@
 #include "lab/app/LessonWindow.hpp"
+#include "lab/app/ProgressSession.hpp"
 #include "lab/catalogue/Catalogue.hpp"
 #include "ui/backend/qt/QtTheme.hpp"
 #include "ui/backend/qt/update/CrashReporter.hpp"
@@ -75,6 +76,8 @@ int main(int argc, char* argv[])
     lab::app::LessonWindow window{ catalogue.Lessons() };
     QSettings settings{ DataFolder().filePath("settings.ini"), QSettings::IniFormat };
     RestoreLayout(log, window, settings, safeStart);
+    lab::app::ProgressSession session{ window, catalogue.Lessons() };
+    log.Write(IssueSeverity::info, safeStart ? session.StartSafely() : session.Start(DataFolder().filePath("progress.txt")));
 
     window.onOpenLogFolder = [&log]()
     {

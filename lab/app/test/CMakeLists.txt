@@ -2,8 +2,11 @@ lab_add_test(lab.app_test CUSTOM_MAIN
     SOURCES
         Main.cpp
         TestLessonWindow.cpp
+        TestProgressFile.cpp
+        TestProgressSession.cpp
     LINK
         lab.app
+        lab.catalogue
         lab.determinant
         lab.implication
         Qt6::Test

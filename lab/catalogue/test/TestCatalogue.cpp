@@ -155,6 +155,89 @@ TEST_F(TestCatalogue, each_text_follows_the_voice)
         }
 }
 
+TEST_F(TestCatalogue, each_step_of_each_lesson_survives_a_new_start)
+{
+    for (std::size_t i = 0; i < catalogue.Lessons().size(); ++i)
+        for (std::uint32_t seed = 0; seed < 10; ++seed)
+        {
+            auto& lesson = *catalogue.Lessons()[i];
+            Walk(lesson, seed % 3, [&lesson, i]()
+                {
+                    lab::catalogue::Catalogue restarted{ 99 };
+                    auto& resumed = *restarted.Lessons()[i];
+                    ASSERT_TRUE(resumed.Resume(lesson.Mark()));
+                    EXPECT_EQ(resumed.Runner().Current(), lesson.Runner().Current());
+                    EXPECT_EQ(resumed.Completed(), lesson.Completed());
+                    EXPECT_EQ(resumed.Values(), lesson.Values());
+                    EXPECT_EQ(Panel(resumed), Panel(lesson));
+                    EXPECT_EQ(Shown(resumed), Shown(lesson));
+                    EXPECT_EQ(resumed.Mark(), lesson.Mark());
+                });
+            lesson.Repeat(seed);
+        }
+}
+
+TEST_F(TestCatalogue, a_lesson_that_resumes_asks_the_same_check)
+{
+    for (std::size_t i = 0; i < catalogue.Lessons().size(); ++i)
+    {
+        lab::catalogue::Catalogue restarted{ 99 };
+        auto& lesson = *catalogue.Lessons()[i];
+        auto& resumed = *restarted.Lessons()[i];
+        const auto mark = lesson.Mark();
+        ASSERT_TRUE(resumed.Resume(mark));
+        Walk(lesson, 0, []() {});
+        Walk(resumed, 0, []() {});
+        EXPECT_EQ(Panel(resumed), Panel(lesson));
+    }
+}
+
+TEST_F(TestCatalogue, a_question_that_changed_restarts_the_lesson_and_keeps_the_completion)
+{
+    for (auto* lesson : catalogue.Lessons())
+    {
+        Walk(*lesson, 0, []() {});
+        for (const auto change : { 0, 1, 2 })
+        {
+            auto mark = lesson->Mark();
+            if (change == 0)
+                ++mark.prediction.fingerprint;
+            else if (change == 1)
+                ++mark.check.fingerprint;
+            else
+                mark.check.chosen = 7;
+
+            lab::catalogue::Catalogue restarted{ 99 };
+            for (auto* resumed : restarted.Lessons())
+                if (resumed->Text().id == lesson->Text().id)
+                {
+                    EXPECT_FALSE(resumed->Resume(mark));
+                    EXPECT_EQ(resumed->Runner().Current(), Step::claim);
+                    EXPECT_TRUE(resumed->Completed());
+                }
+        }
+    }
+}
+
+TEST_F(TestCatalogue, a_new_beginning_forgets_everything)
+{
+    lab::catalogue::Catalogue fresh{ 5 };
+    for (std::size_t i = 0; i < catalogue.Lessons().size(); ++i)
+    {
+        auto& lesson = *catalogue.Lessons()[i];
+        const auto claim = Shown(lesson);
+        Walk(lesson, 0, []() {});
+        lesson.Repeat(3);
+        lesson.Next();
+        lesson.StartOver();
+
+        EXPECT_EQ(lesson.Runner().Current(), Step::claim);
+        EXPECT_FALSE(lesson.Completed());
+        EXPECT_EQ(Shown(lesson), claim);
+        EXPECT_EQ(lesson.Mark().prediction, fresh.Lessons()[i]->Mark().prediction);
+    }
+}
+
 TEST_F(TestCatalogue, an_open_question_shows_the_same_as_the_claim)
 {
     for (auto* lesson : catalogue.Lessons())

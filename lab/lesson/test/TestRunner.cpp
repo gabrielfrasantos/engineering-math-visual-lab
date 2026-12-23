@@ -1,5 +1,6 @@
 #include "lab/lesson/Runner.hpp"
 #include <gmock/gmock.h>
+#include <optional>
 
 namespace
 {
@@ -106,6 +107,33 @@ TEST_F(TestRunner, offers_a_question_only_while_it_is_open)
     AdvanceTo(Step::check);
     ASSERT_NE(runner.OpenQuestion(), nullptr);
     EXPECT_EQ(runner.OpenQuestion()->seed, 2u);
+}
+
+TEST_F(TestRunner, resumes_at_each_step_with_the_answers_that_the_step_needs)
+{
+    EXPECT_TRUE(runner.Resume(Step::keep, 1, std::nullopt));
+    EXPECT_EQ(runner.Current(), Step::keep);
+    EXPECT_EQ(runner.LastVerdict(), "Wrong. You guessed B. It is A.");
+    ASSERT_TRUE(runner.Prediction());
+    EXPECT_FALSE(runner.Prediction()->right);
+    EXPECT_EQ(runner.Prediction()->seed, 1u);
+
+    EXPECT_TRUE(runner.Resume(Step::complete, 1, 0));
+    EXPECT_EQ(runner.LastVerdict(), "Right. It is A.");
+
+    EXPECT_TRUE(runner.Resume(Step::predict, std::nullopt, std::nullopt));
+    EXPECT_FALSE(runner.Prediction() || runner.Check());
+}
+
+TEST_F(TestRunner, refuses_to_resume_with_answers_that_do_not_fit_the_step)
+{
+    EXPECT_FALSE(runner.Resume(Step::test, std::nullopt, std::nullopt));
+    EXPECT_FALSE(runner.Resume(Step::predict, 0, std::nullopt));
+    EXPECT_FALSE(runner.Resume(Step::check, 0, 0));
+    EXPECT_FALSE(runner.Resume(Step::complete, 0, std::nullopt));
+    EXPECT_FALSE(runner.Resume(Step::test, 2, std::nullopt));
+    EXPECT_FALSE(runner.Resume(Step::complete, 0, 2));
+    EXPECT_EQ(runner.Current(), Step::claim);
 }
 
 TEST_F(TestRunner, gives_each_verdict_after_its_commit)

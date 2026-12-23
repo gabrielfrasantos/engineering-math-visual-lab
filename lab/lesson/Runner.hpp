@@ -44,6 +44,9 @@ namespace lab::lesson
         bool OpenProof();
         bool Commit(std::size_t answer);
 
+        // Goes to a step with the answers given before it. Returns false, and changes nothing, when they do not fit.
+        bool Resume(Step target, std::optional<std::size_t> predicted, std::optional<std::size_t> checked);
+
     private:
         Question predictionQuestion;
         Question checkQuestion;

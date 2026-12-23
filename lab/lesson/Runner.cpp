@@ -3,6 +3,21 @@
 
 namespace lab::lesson
 {
+    namespace
+    {
+        bool Fits(const Question& question, const std::optional<std::size_t>& chosen, bool needed)
+        {
+            return chosen.has_value() == needed && (!needed || *chosen < question.answers.size());
+        }
+
+        std::optional<Attempt> ToAttempt(const Question& question, const std::optional<std::size_t>& chosen)
+        {
+            if (!chosen)
+                return std::nullopt;
+            return Attempt{ question.seed, *chosen, *chosen == question.right };
+        }
+    }
+
     Runner::Runner(Question predictionQuestion, Question checkQuestion)
         : predictionQuestion(std::move(predictionQuestion))
         , checkQuestion(std::move(checkQuestion))
@@ -86,7 +101,7 @@ namespace lab::lesson
         if (question == nullptr || answer >= question->answers.size())
             return false;
 
-        const Attempt attempt{ question->seed, answer, answer == question->right };
+        const auto attempt = ToAttempt(*question, answer);
         if (step == Step::predict)
         {
             prediction = attempt;
@@ -97,6 +112,17 @@ namespace lab::lesson
             check = attempt;
             step = Step::complete;
         }
+        return true;
+    }
+
+    bool Runner::Resume(Step target, std::optional<std::size_t> predicted, std::optional<std::size_t> checked)
+    {
+        if (!Fits(predictionQuestion, predicted, target > Step::predict) || !Fits(checkQuestion, checked, target == Step::complete))
+            return false;
+
+        prediction = ToAttempt(predictionQuestion, predicted);
+        check = ToAttempt(checkQuestion, checked);
+        step = target;
         return true;
     }
 }

@@ -128,6 +128,60 @@ namespace lab::lesson
         EnterStep();
     }
 
+    Bookmark Lesson::Mark() const
+    {
+        const auto mark = [](const PosedQuestion& posed, const std::optional<Attempt>& attempt)
+        {
+            BookmarkedQuestion marked{ posed.question.seed, Fingerprint(posed.question), std::nullopt };
+            if (attempt)
+                marked.chosen = attempt->chosen;
+            return marked;
+        };
+        return { runner.Current(), completed, mark(prediction, runner.Prediction()), mark(check, runner.Check()) };
+    }
+
+    bool Lesson::Resume(const Bookmark& mark)
+    {
+        auto markedPrediction = PosePrediction(mark.prediction.seed);
+        auto markedCheck = PoseCheck(mark.check.seed);
+        lesson::Runner resumed{ markedPrediction.question, markedCheck.question };
+        const auto fits = Fingerprint(markedPrediction.question) == mark.prediction.fingerprint && Fingerprint(markedCheck.question) == mark.check.fingerprint &&
+                          resumed.Resume(mark.step, mark.prediction.chosen, mark.check.chosen);
+        if (!fits)
+        {
+            StartOver();
+            completed = mark.completed;
+            return false;
+        }
+
+        prediction = std::move(markedPrediction);
+        check = std::move(markedCheck);
+        runner = std::move(resumed);
+        completed = mark.completed || mark.step == Step::complete;
+        UseValuesOfStep();
+        return true;
+    }
+
+    void Lesson::StartOver()
+    {
+        prediction = PosePrediction(fixedNumbers);
+        runner = lesson::Runner{ prediction.question, check.question };
+        completed = false;
+        UseValuesOfStep();
+    }
+
+    void Lesson::UseValuesOfStep()
+    {
+        const auto step = runner.Current();
+        hypothesisHolds = true;
+        if (step == Step::predict || step == Step::test)
+            values = prediction.values;
+        else if (step == Step::check || step == Step::complete)
+            values = check.values;
+        else
+            values = neutral;
+    }
+
     std::vector<float> Lesson::ValuesFor(bool) const
     {
         return values;
@@ -135,26 +189,10 @@ namespace lab::lesson
 
     void Lesson::EnterStep()
     {
-        switch (runner.Current())
-        {
-            case Step::claim:
-            case Step::breaking:
-                values = neutral;
-                hypothesisHolds = true;
-                break;
-            case Step::predict:
-                values = prediction.values;
-                break;
-            case Step::check:
-                values = check.values;
-                hypothesisHolds = true;
-                break;
-            case Step::test:
-            case Step::prove:
-            case Step::keep:
-            case Step::complete:
-                break;
-        }
+        // The learner keeps the scene of the break step while reading the proof and the takeaway.
+        const auto step = runner.Current();
+        if (step != Step::prove && step != Step::keep)
+            UseValuesOfStep();
     }
 
     bool Lesson::Allows(std::size_t index, float value) const

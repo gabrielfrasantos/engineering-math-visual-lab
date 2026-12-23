@@ -115,11 +115,12 @@ Scope: host tools that people install and run, GUI or console.
   A missing algorithm goes into the toolbox, never into this repository.
 - `lab/lesson/`: the lesson contract and the step machine. `lab/<lesson>/`: one lesson each. Both stay free of Qt.
   `lab/catalogue/`: owns every lesson, in the recommended order. Its tests check the contract of each lesson.
-  `lab/app/`: the window and `main`, the only code that includes Qt.
+  `lab/progress/`: the record of the learner and its text form, free of Qt.
+  `lab/app/`: the window, the files and `main`, the only code that includes Qt.
 - A lesson computes each answer with a toolbox algorithm. Its text holds no hand-written result.
 - A random draw uses `std::mt19937` and `%`, never a `std::` distribution: distributions differ between platforms.
 - Learner text follows *The voice* in the design document. Tests check it.
-- Namespaces: `lab::lesson`, `lab::<lesson>`, `lab::app`. CMake: `lab_add_library`, `lab_add_test`.
+- Namespaces: `lab::lesson`, `lab::<lesson>`, `lab::progress`, `lab::app`. CMake: `lab_add_library`, `lab_add_test`.
 
 ## Build *(repo)*
 
