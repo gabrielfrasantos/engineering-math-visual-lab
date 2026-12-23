@@ -1,0 +1,9 @@
+lab_add_test(lab.lesson_test
+    SOURCES
+        TestDraw.cpp
+        TestFormat.cpp
+        TestQuestion.cpp
+        TestRunner.cpp
+    LINK
+        lab.lesson
+)

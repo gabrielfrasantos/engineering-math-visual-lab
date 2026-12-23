@@ -1,0 +1,11 @@
+lab_add_test(lab.determinant_test
+    SOURCES
+        TestDeterminantLesson.cpp
+        TestMaps.cpp
+        TestQuestions.cpp
+        TestScene.cpp
+        Reference.hpp
+    LINK
+        lab.determinant
+        ui.backend.recording
+)
