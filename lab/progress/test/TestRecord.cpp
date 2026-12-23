@@ -110,5 +110,6 @@ TEST_F(TestRecord, recognizes_a_newer_version_whatever_follows)
 {
     EXPECT_EQ(Read("engineering-math-visual-lab-progress 2\nunknown things\n").status, ReadStatus::newerVersion);
     EXPECT_EQ(Read("engineering-math-visual-lab-progress 0\nopen -\nend 2\n").status, ReadStatus::unreadable);
+    EXPECT_EQ(Read("engineering-math-visual-lab-progress 2\r\nno line end").status, ReadStatus::newerVersion);
     EXPECT_EQ(Read("another-app-progress 2\n").status, ReadStatus::unreadable);
 }

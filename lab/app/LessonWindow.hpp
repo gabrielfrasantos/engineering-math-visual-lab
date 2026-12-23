@@ -10,7 +10,6 @@
 class QAction;
 class QLabel;
 class QListWidget;
-class QMenu;
 class QSettings;
 class QSplitter;
 class QVariantAnimation;
@@ -43,7 +42,10 @@ namespace lab::app
 
         // Shows a message above the lesson until the learner closes it. An empty text hides it.
         void Notify(const QString& text);
-        void EnableProgressMenu(bool enabled);
+        // False after the learner closed the message.
+        [[nodiscard]] bool ShowsNotice() const;
+        // An export only reads the progress. An import and an erase change it.
+        void EnableProgressMenu(bool read, bool change);
         // Shows the lessons again after a change from outside, and opens one.
         void Refresh(std::size_t index);
 
@@ -51,6 +53,8 @@ namespace lab::app
         std::function<void(const lesson::Lesson&)> onAnswer;
         // After each step, and when the learner opens a lesson.
         std::function<void(const lesson::Lesson&)> onStep;
+        // Before the window closes. False keeps it open.
+        std::function<bool()> onClose;
         std::function<void()> onExport;
         std::function<void()> onImport;
         std::function<void()> onErase;
@@ -59,6 +63,7 @@ namespace lab::app
 
     protected:
         void paintEvent(QPaintEvent* event) override;
+        void closeEvent(QCloseEvent* event) override;
 
     private:
         void BuildMenus();
@@ -88,7 +93,9 @@ namespace lab::app
         QLabel* banner{ nullptr };
         QWidget* noticeBar{ nullptr };
         QLabel* notice{ nullptr };
-        QMenu* progressMenu{ nullptr };
+        QAction* exportProgress{ nullptr };
+        QAction* importProgress{ nullptr };
+        QAction* eraseProgress{ nullptr };
         ui::backend::qt::QtPaintedWidget* scene{ nullptr };
         QAction* animations{ nullptr };
         QVariantAnimation* animation;

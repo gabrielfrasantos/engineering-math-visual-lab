@@ -4,6 +4,7 @@
 #include "ui/backend/qt/QtPaintedWidget.hpp"
 #include "ui/backend/qt/QtTheme.hpp"
 #include <QAction>
+#include <QCloseEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
@@ -168,8 +169,8 @@ namespace lab::app
 
     void LessonWindow::BuildProgressMenu()
     {
-        progressMenu = menuBar()->addMenu("&Progress");
-        const auto add = [this](const char* text, const char* name, const std::function<void()>& handler)
+        auto* progressMenu = menuBar()->addMenu("&Progress");
+        const auto add = [this, progressMenu](const char* text, const char* name, const std::function<void()>& handler)
         {
             auto* action = progressMenu->addAction(text);
             action->setObjectName(name);
@@ -179,10 +180,11 @@ namespace lab::app
                     if (handler)
                         handler();
                 });
+            return action;
         };
-        add("&Export…", "exportProgress", onExport);
-        add("&Import…", "importProgress", onImport);
-        add("E&rase…", "eraseProgress", onErase);
+        exportProgress = add("&Export…", "exportProgress", onExport);
+        importProgress = add("&Import…", "importProgress", onImport);
+        eraseProgress = add("E&rase…", "eraseProgress", onErase);
     }
 
     void LessonWindow::Connect()
@@ -248,10 +250,16 @@ namespace lab::app
         noticeBar->setVisible(!text.isEmpty());
     }
 
-    void LessonWindow::EnableProgressMenu(bool enabled)
+    bool LessonWindow::ShowsNotice() const
     {
-        for (auto* action : progressMenu->actions())
-            action->setEnabled(enabled);
+        return !noticeBar->isHidden();
+    }
+
+    void LessonWindow::EnableProgressMenu(bool read, bool change)
+    {
+        exportProgress->setEnabled(read);
+        importProgress->setEnabled(change);
+        eraseProgress->setEnabled(change);
     }
 
     void LessonWindow::UseStartView()
@@ -358,5 +366,13 @@ namespace lab::app
         QMainWindow::paintEvent(event);
         if (const auto notify = std::exchange(onFirstFrame, nullptr))
             notify();
+    }
+
+    void LessonWindow::closeEvent(QCloseEvent* event)
+    {
+        if (onClose && !onClose())
+            event->ignore();
+        else
+            QMainWindow::closeEvent(event);
     }
 }

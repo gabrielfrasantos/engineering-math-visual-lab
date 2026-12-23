@@ -119,20 +119,25 @@ namespace lab::lesson
                 return PosePrediction(drawn);
             },
             seed, prediction);
-        check = PoseAnother([this](std::uint32_t drawn)
+        check = AnotherCheck(seed);
+        runner = lesson::Runner{ prediction.question, check.question };
+        EnterStep();
+    }
+
+    PosedQuestion Lesson::AnotherCheck(std::uint32_t seed) const
+    {
+        return PoseAnother([this](std::uint32_t drawn)
             {
                 return PoseCheck(drawn);
             },
             seed, check);
-        runner = lesson::Runner{ prediction.question, check.question };
-        EnterStep();
     }
 
     Bookmark Lesson::Mark() const
     {
         const auto mark = [](const PosedQuestion& posed, const std::optional<Attempt>& attempt)
         {
-            BookmarkedQuestion marked{ posed.question.seed, Fingerprint(posed.question), std::nullopt };
+            BookmarkedQuestion marked{ posed.question.seed, Fingerprint(posed.question, posed.values), std::nullopt };
             if (attempt)
                 marked.chosen = attempt->chosen;
             return marked;
@@ -145,13 +150,13 @@ namespace lab::lesson
         auto markedPrediction = PosePrediction(mark.prediction.seed);
         auto markedCheck = PoseCheck(mark.check.seed);
         lesson::Runner resumed{ markedPrediction.question, markedCheck.question };
-        const auto fits = Fingerprint(markedPrediction.question) == mark.prediction.fingerprint && Fingerprint(markedCheck.question) == mark.check.fingerprint &&
+        const auto fits = Fingerprint(markedPrediction.question, markedPrediction.values) == mark.prediction.fingerprint && Fingerprint(markedCheck.question, markedCheck.values) == mark.check.fingerprint &&
                           resumed.Resume(mark.step, mark.prediction.chosen, mark.check.chosen);
         if (!fits)
         {
-            StartOver();
+            StartOver(check.question.seed);
             completed = mark.completed;
-            return false;
+            return mark.step == Step::claim;
         }
 
         prediction = std::move(markedPrediction);
@@ -162,9 +167,10 @@ namespace lab::lesson
         return true;
     }
 
-    void Lesson::StartOver()
+    void Lesson::StartOver(std::uint32_t seed)
     {
         prediction = PosePrediction(fixedNumbers);
+        check = AnotherCheck(seed);
         runner = lesson::Runner{ prediction.question, check.question };
         completed = false;
         UseValuesOfStep();

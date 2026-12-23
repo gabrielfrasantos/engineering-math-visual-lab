@@ -26,7 +26,7 @@ namespace lab::app
         : path(path)
         , lock(path + ".lock")
     {
-        // The lock lives as long as the app. The system still drops the lock of a crashed app.
+        // The age of the lock says nothing: the app can run for days.
         lock.setStaleLockTime(0);
     }
 
@@ -34,7 +34,8 @@ namespace lab::app
     {
         Opened opened;
         QDir{}.mkpath(QFileInfo{ path }.path());
-        maySave = lock.tryLock(0);
+        // The system refuses the removal while another copy holds the lock. A lock that a crash left behind goes away.
+        maySave = lock.tryLock(0) || (lock.removeStaleLockFile() && lock.tryLock(0));
         if (!maySave)
             opened.notice = lock.error() == QLockFile::LockFailedError ? QString{ "The app already runs in another window. This window does not save your progress." }
                                                                        : "The app cannot write to " + Shown(QFileInfo{ path }.path()) + ". It does not save your progress.";
@@ -42,14 +43,15 @@ namespace lab::app
             return opened;
 
         QFile file{ path };
-        if (!file.open(QIODevice::ReadOnly))
+        const auto content = file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+        if (file.error() != QFileDevice::NoError)
         {
             maySave = false;
             opened.notice = "The app cannot open your progress in " + Shown(path) + ". It starts empty and does not save.";
             return opened;
         }
-        const auto result = Parse(file.readAll());
         file.close();
+        const auto result = Parse(content);
 
         opened.found = result.status == ReadStatus::good;
         opened.record = result.record;

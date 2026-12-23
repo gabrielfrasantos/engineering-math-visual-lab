@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QRandomGenerator>
 #include <QStringList>
 #include <utility>
 
@@ -30,13 +31,14 @@ namespace lab::app
         {
             return QMessageBox::question(&window, "Progress", question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
         };
-        window.EnableProgressMenu(false);
+        window.EnableProgressMenu(false, false);
     }
 
     ProgressSession::~ProgressSession()
     {
         window.onAnswer = nullptr;
         window.onStep = nullptr;
+        window.onClose = nullptr;
         window.onExport = nullptr;
         window.onImport = nullptr;
         window.onErase = nullptr;
@@ -46,9 +48,20 @@ namespace lab::app
     {
         file.emplace(path);
         auto opened = file->Open();
-        const auto log = opened.found ? QString("Progress restored from %1: %2 lessons, %3 answers").arg(path).arg(opened.record.bookmarks.size()).arg(opened.record.attempts.size())
-                                      : QString{ "No saved progress" };
+        const auto log = opened.found ? QString("Progress restored from %1. Lessons: %2. Answers: %3.").arg(path).arg(opened.record.bookmarks.size()).arg(opened.record.attempts.size())
+                                      : QString{ "No saved progress." };
+        if (!file->MaySave())
+            saveProblem = opened.notice;
 
+        Connect();
+        window.EnableProgressMenu(true, file->MaySave());
+        const auto startedAgain = Load(std::move(opened.record));
+        Tell(file->MaySave() ? (opened.notice + "\n" + startedAgain).trimmed() : startedAgain);
+        return (log + " " + opened.notice + " " + startedAgain).simplified();
+    }
+
+    void ProgressSession::Connect()
+    {
         window.onAnswer = [this](const lesson::Lesson& lesson)
         {
             progress.NoteAnswer(lesson, QDateTime::currentSecsSinceEpoch());
@@ -57,6 +70,10 @@ namespace lab::app
         {
             progress.NoteOpen(lesson);
             Save();
+        };
+        window.onClose = [this]()
+        {
+            return MayClose();
         };
         window.onExport = [this]()
         {
@@ -70,24 +87,17 @@ namespace lab::app
         {
             Erase();
         };
-        window.EnableProgressMenu(file->MaySave());
-
-        const auto notice = (opened.notice + " " + Load(std::move(opened.record))).trimmed();
-        if (!notice.isEmpty() && !saveFailed)
-            window.Notify(notice);
-        return notice.isEmpty() ? log : log + ". " + notice;
     }
 
     QString ProgressSession::StartSafely()
     {
-        const QString notice{ "Safe start: the app does not load your progress and does not save." };
-        window.Notify(notice);
-        return notice;
+        Tell("Safe start: the app does not load your progress and does not save.");
+        return news;
     }
 
     QString ProgressSession::Load(progress::Record record)
     {
-        const auto startedAgain = progress.Load(std::move(record));
+        const auto startedAgain = progress.Load(std::move(record), QRandomGenerator::global()->generate());
         window.Refresh(progress.OpenLesson());
         if (startedAgain.empty())
             return {};
@@ -98,17 +108,40 @@ namespace lab::app
         return "These lessons changed with an update and start again: " + titles.join(", ") + ".";
     }
 
+    void ProgressSession::Tell(const QString& text)
+    {
+        news = text;
+        ShowNotice();
+    }
+
+    void ProgressSession::ShowNotice()
+    {
+        window.Notify((saveProblem + "\n" + news).trimmed());
+    }
+
     void ProgressSession::Save()
     {
         if (!file->MaySave())
             return;
 
         const auto reason = file->Save(progress.Current());
-        if (!reason.isEmpty())
-            window.Notify("The app cannot save your progress: " + reason + ". It tries again at the next step.");
-        else if (saveFailed)
-            window.Notify({});
-        saveFailed = !reason.isEmpty();
+        const auto failedBefore = std::exchange(saveFailed, !reason.isEmpty());
+        if (!saveFailed && !failedBefore)
+            return;
+
+        if (saveFailed)
+            qWarning("Progress not saved: %s", qUtf8Printable(reason));
+        if (!window.ShowsNotice())
+            news.clear();
+        saveProblem = saveFailed ? "The app cannot save your progress: " + reason + ". It tries again at the next step." : QString{};
+        ShowNotice();
+    }
+
+    bool ProgressSession::MayClose()
+    {
+        if (saveFailed)
+            Save();
+        return !saveFailed || confirm("The app cannot save your last answers. If you close it, they are lost. Close?");
     }
 
     void ProgressSession::Export()
@@ -118,7 +151,9 @@ namespace lab::app
             return;
 
         const auto reason = ProgressFile::WriteTo(path, progress.Current());
-        window.Notify(reason.isEmpty() ? "Your progress is now also in " + QDir::toNativeSeparators(path) : "The export failed: " + reason);
+        if (!reason.isEmpty())
+            qWarning("Progress not exported: %s", qUtf8Printable(reason));
+        Tell(reason.isEmpty() ? "The app exported your progress to " + QDir::toNativeSeparators(path) : "The export failed: " + reason);
     }
 
     void ProgressSession::Import()
@@ -129,20 +164,16 @@ namespace lab::app
 
         auto result = ProgressFile::ReadFrom(path);
         if (result.status == progress::ReadStatus::newerVersion)
-            window.Notify("A newer version of the app wrote this file. Nothing changed.");
+            Tell("A newer version of the app wrote this file. Nothing changed.");
         else if (result.status == progress::ReadStatus::unreadable)
-            window.Notify("The app cannot read progress from this file. Nothing changed.");
+            Tell("The app cannot read progress from this file. Nothing changed.");
         else if (confirm("The import replaces all your progress. Continue?"))
-        {
-            const auto notice = Load(std::move(result.record));
-            if (!saveFailed)
-                window.Notify(notice);
-        }
+            Tell(Load(std::move(result.record)));
     }
 
     void ProgressSession::Erase()
     {
         if (confirm("This erases every answer and every completed lesson. Continue?"))
-            Load({});
+            Tell(Load({}));
     }
 }

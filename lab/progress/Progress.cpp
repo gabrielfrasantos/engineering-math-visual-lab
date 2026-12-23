@@ -7,7 +7,7 @@ namespace lab::progress
         : lessons(std::move(lessons))
     {}
 
-    std::vector<std::string> Progress::Load(Record loaded)
+    std::vector<std::string> Progress::Load(Record loaded, std::uint32_t seed)
     {
         record = std::move(loaded);
 
@@ -16,7 +16,7 @@ namespace lab::progress
         {
             const auto found = record.bookmarks.find(lesson->Text().id);
             if (found == record.bookmarks.end())
-                lesson->StartOver();
+                lesson->StartOver(seed);
             else if (!lesson->Resume(found->second))
                 startedAgain.push_back(lesson->Text().title);
         }

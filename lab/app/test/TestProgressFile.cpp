@@ -1,4 +1,5 @@
 #include "lab/app/ProgressFile.hpp"
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -109,6 +110,41 @@ TEST_F(TestProgressFile, a_second_copy_reads_but_does_not_save)
     EXPECT_EQ(ProgressFile::ReadFrom(path).record, record);
 }
 
+#ifndef Q_OS_WIN
+// Windows does not let another program touch the lock while the first copy runs.
+TEST_F(TestProgressFile, a_first_copy_that_runs_for_days_keeps_its_lock)
+{
+    ProgressFile first{ path };
+    first.Open();
+    QFile lock{ path + ".lock" };
+    ASSERT_TRUE(lock.open(QIODevice::ReadWrite));
+    ASSERT_TRUE(lock.setFileTime(QDateTime::currentDateTime().addDays(-3), QFileDevice::FileModificationTime));
+    lock.close();
+    ProgressFile second{ path };
+    second.Open();
+
+    EXPECT_FALSE(second.MaySave());
+}
+#endif
+
+TEST_F(TestProgressFile, a_lock_that_nobody_holds_never_stops_the_app)
+{
+    for (const auto& left : { QByteArray{}, QByteArray(40, '\0'), QByteArray{ "999999\nengineering-math-visual-lab\nanother-machine\n\n" } })
+    {
+        QFile lock{ path + ".lock" };
+        ASSERT_TRUE(lock.open(QIODevice::WriteOnly));
+        lock.write(left);
+        lock.close();
+        ProgressFile file{ path };
+
+        EXPECT_TRUE(file.Open().notice.isEmpty());
+        EXPECT_TRUE(file.MaySave());
+        ProgressFile second{ path };
+        second.Open();
+        EXPECT_FALSE(second.MaySave());
+    }
+}
+
 TEST_F(TestProgressFile, a_second_copy_leaves_an_unreadable_record_in_place)
 {
     ProgressFile first{ path };
@@ -130,7 +166,7 @@ TEST_F(TestProgressFile, does_not_replace_something_that_it_cannot_open)
     EXPECT_FALSE(opened.notice.isEmpty());
 }
 
-TEST_F(TestProgressFile, a_failed_save_keeps_the_old_record_and_gives_a_reason)
+TEST_F(TestProgressFile, a_failed_save_gives_a_reason)
 {
     EXPECT_FALSE(ProgressFile::WriteTo(folder.filePath("missing/progress.txt"), record).isEmpty());
     EXPECT_EQ(ProgressFile::ReadFrom(folder.filePath("missing/progress.txt")).status, ReadStatus::unreadable);

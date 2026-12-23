@@ -109,6 +109,11 @@ namespace lab::progress
             return true;
         }
 
+        std::string_view WithoutReturn(std::string_view line)
+        {
+            return !line.empty() && line.back() == '\r' ? line.substr(0, line.size() - 1) : line;
+        }
+
         // Nothing when the text does not end with a complete line.
         std::optional<std::vector<std::string_view>> Lines(std::string_view text)
         {
@@ -117,13 +122,13 @@ namespace lab::progress
 
             auto lines = Split(text.substr(0, text.size() - 1), '\n');
             for (auto& line : lines)
-                if (!line.empty() && line.back() == '\r')
-                    line.remove_suffix(1);
+                line = WithoutReturn(line);
             return lines;
         }
 
-        std::uint32_t VersionOf(std::string_view line)
+        std::uint32_t VersionOf(std::string_view text)
         {
+            const auto line = WithoutReturn(text.substr(0, text.find('\n')));
             const auto words = Split(line, ' ');
             std::uint32_t found{ 0 };
             return words.size() == 2 && words[0] == header && Parse(words[1], found) ? found : 0;
@@ -144,11 +149,11 @@ namespace lab::progress
 
     ReadResult Read(std::string_view text)
     {
-        const auto lines = Lines(text);
-        const auto found = lines ? VersionOf(lines->front()) : 0;
+        const auto found = VersionOf(text);
         if (found > version)
             return { ReadStatus::newerVersion, {} };
-        if (found != version || lines->size() < 3 || lines->back() != "end " + std::to_string(lines->size() - 1))
+        const auto lines = Lines(text);
+        if (found != version || !lines || lines->size() < 3 || lines->back() != "end " + std::to_string(lines->size() - 1))
             return {};
 
         Record record;

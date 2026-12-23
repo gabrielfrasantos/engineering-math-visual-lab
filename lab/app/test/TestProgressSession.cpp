@@ -142,7 +142,9 @@ TEST_F(TestProgressSession, says_at_the_start_that_a_folder_cannot_be_written)
     ASSERT_TRUE(blocker.open(QIODevice::WriteOnly));
     run->session.Start(folder.filePath("blocker/progress.txt"));
 
-    EXPECT_FALSE(run->Notice().isEmpty());
+    EXPECT_TRUE(run->Notice().contains("cannot write")) << run->Notice().toStdString();
+    EXPECT_TRUE(run->window.findChild<QAction*>("exportProgress")->isEnabled());
+    EXPECT_FALSE(run->window.findChild<QAction*>("eraseProgress")->isEnabled());
     run->Click("primary");
     EXPECT_EQ(run->StepOf(0), Step::predict);
 }
@@ -160,6 +162,67 @@ TEST_F(TestProgressSession, a_save_that_fails_says_so_until_a_save_works)
     run->Answer(0);
     EXPECT_TRUE(run->Notice().isEmpty());
     EXPECT_EQ(ProgressFile::ReadFrom(inner + "/progress.txt").record.attempts.size(), 1u);
+}
+
+TEST_F(TestProgressSession, a_failed_save_never_hides_another_message_and_is_never_hidden)
+{
+    const auto inner = folder.filePath("inner");
+    run->session.Start(inner + "/progress.txt");
+    QFile::remove(inner + "/progress.txt");
+    ASSERT_TRUE(QDir{}.mkpath(inner + "/progress.txt/full"));
+    run->Click("primary");
+    run->session.chooseExport = [this]()
+    {
+        return folder.filePath("export.txt");
+    };
+    run->Choose("exportProgress");
+    EXPECT_TRUE(run->Notice().contains("cannot save"));
+    EXPECT_TRUE(run->Notice().contains("export.txt"));
+
+    ASSERT_TRUE(QDir{ inner + "/progress.txt" }.removeRecursively());
+    run->Answer(0);
+    EXPECT_FALSE(run->Notice().contains("cannot save"));
+    EXPECT_TRUE(run->Notice().contains("export.txt"));
+}
+
+TEST_F(TestProgressSession, a_message_that_the_learner_closed_does_not_return)
+{
+    run->session.Start(path);
+    run->session.chooseExport = [this]()
+    {
+        return folder.filePath("export.txt");
+    };
+    run->Choose("exportProgress");
+    run->Click("closeNotice");
+    QFile::remove(path);
+    ASSERT_TRUE(QDir{}.mkpath(path + "/full"));
+    run->Click("primary");
+
+    EXPECT_TRUE(run->Notice().contains("cannot save"));
+    EXPECT_FALSE(run->Notice().contains("export.txt"));
+}
+
+TEST_F(TestProgressSession, closing_the_app_saves_what_an_earlier_save_could_not)
+{
+    run->session.Start(path);
+    QFile::remove(path);
+    ASSERT_TRUE(QDir{}.mkpath(path + "/full"));
+    run->Click("primary");
+    run->Answer(0);
+
+    int questions = 0;
+    run->session.confirm = [&questions](const QString&)
+    {
+        ++questions;
+        return false;
+    };
+    EXPECT_FALSE(run->window.close());
+    EXPECT_EQ(questions, 1);
+
+    ASSERT_TRUE(QDir{ path }.removeRecursively());
+    EXPECT_TRUE(run->window.close());
+    EXPECT_EQ(questions, 1);
+    EXPECT_EQ(ProgressFile::ReadFrom(path).record.attempts.size(), 1u);
 }
 
 TEST_F(TestProgressSession, an_export_and_an_import_move_the_progress_to_another_machine)

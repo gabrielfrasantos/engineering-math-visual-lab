@@ -71,11 +71,11 @@ namespace lab::lesson
         void Repeat(std::uint32_t seed);
 
         [[nodiscard]] Bookmark Mark() const;
-        // Goes on at the bookmark, with the numbers of its step. Returns false when a question changed since then:
-        // the lesson starts again and keeps only its completion.
+        // Goes on at the bookmark, with the numbers of its step. If a question changed since then, the lesson starts
+        // again and keeps only its completion. Returns false when that ends an open round.
         bool Resume(const Bookmark& mark);
-        // Forgets every answer and the completion.
-        void StartOver();
+        // Forgets every answer and the completion. The seed drives a new check question.
+        void StartOver(std::uint32_t seed);
 
         // The limits can depend on the hypothesis. The names and their number cannot.
         [[nodiscard]] virtual std::vector<ControlGroup> Controls() const = 0;
@@ -98,6 +98,7 @@ namespace lab::lesson
         [[nodiscard]] virtual std::vector<float> ValuesFor(bool hypothesisHolds) const;
 
     private:
+        [[nodiscard]] PosedQuestion AnotherCheck(std::uint32_t seed) const;
         void EnterStep();
         void UseValuesOfStep();
         [[nodiscard]] bool Allows(std::size_t index, float value) const;

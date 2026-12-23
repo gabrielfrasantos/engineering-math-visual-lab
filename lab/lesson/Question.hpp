@@ -22,7 +22,7 @@ namespace lab::lesson
         std::string fact;
     };
 
-    // Equal for equal prompts and answers, on every platform.
-    [[nodiscard]] std::uint32_t Fingerprint(const Question& question);
+    // Equal for equal prompts, answers and numbers, on every platform.
+    [[nodiscard]] std::uint32_t Fingerprint(const Question& question, const std::vector<float>& values);
     [[nodiscard]] std::string Verdict(const Question& question, std::size_t chosen);
 }

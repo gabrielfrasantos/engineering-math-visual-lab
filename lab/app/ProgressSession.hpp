@@ -35,16 +35,24 @@ namespace lab::app
         std::function<bool(const QString& question)> confirm;
 
     private:
+        void Connect();
         void Save();
+        // Saves again if the last save failed. Returns false when the learner wants to keep the window.
+        bool MayClose();
         void Export();
         void Import();
         void Erase();
         // Returns a sentence about the lessons that start again.
         QString Load(progress::Record record);
+        void Tell(const QString& text);
+        void ShowNotice();
 
         LessonWindow& window;
         progress::Progress progress;
         std::optional<ProgressFile> file;
+        // Stays on the screen until the app saves again.
+        QString saveProblem;
+        QString news;
         bool saveFailed{ false };
     };
 }

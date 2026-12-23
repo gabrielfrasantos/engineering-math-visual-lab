@@ -60,7 +60,7 @@ TEST_F(TestProgress, a_new_start_restores_every_lesson)
 
     lab::catalogue::Catalogue restarted{ 9 };
     Progress other{ restarted.Lessons() };
-    EXPECT_THAT(other.Load(saved), testing::IsEmpty());
+    EXPECT_THAT(other.Load(saved, 3), testing::IsEmpty());
 
     EXPECT_EQ(restarted.Lessons()[0]->Runner().Current(), Step::test);
     EXPECT_EQ(restarted.Lessons()[1]->Runner().Current(), Step::predict);
@@ -72,7 +72,7 @@ TEST_F(TestProgress, an_empty_record_starts_every_lesson_again)
 {
     Answer(first, 0, 100);
     progress.NoteOpen(second);
-    progress.Load({});
+    progress.Load({}, 3);
 
     EXPECT_EQ(first.Runner().Current(), Step::claim);
     EXPECT_EQ(progress.OpenLesson(), 0u);
@@ -81,10 +81,30 @@ TEST_F(TestProgress, an_empty_record_starts_every_lesson_again)
 
 TEST_F(TestProgress, names_a_lesson_that_starts_again)
 {
+    Answer(second, 0, 100);
     auto saved = progress.Current();
     ++saved.bookmarks["determinant"].check.fingerprint;
 
-    EXPECT_THAT(progress.Load(saved), testing::ElementsAre("Determinant"));
+    EXPECT_THAT(progress.Load(saved, 3), testing::ElementsAre("Determinant"));
+    EXPECT_EQ(second.Runner().Current(), Step::claim);
+}
+
+TEST_F(TestProgress, says_nothing_about_a_changed_lesson_that_has_no_open_round)
+{
+    auto saved = progress.Current();
+    ++saved.bookmarks["determinant"].check.fingerprint;
+    saved.bookmarks["determinant"].completed = true;
+
+    EXPECT_THAT(progress.Load(saved, 3), testing::IsEmpty());
+    EXPECT_TRUE(second.Completed());
+}
+
+TEST_F(TestProgress, an_empty_record_asks_a_new_check)
+{
+    const auto before = progress.Current().bookmarks.at("determinant").check;
+    progress.Load({}, 5);
+
+    EXPECT_NE(progress.Current().bookmarks.at("determinant").check, before);
 }
 
 TEST_F(TestProgress, keeps_the_entries_of_a_lesson_that_it_does_not_know)
@@ -93,7 +113,7 @@ TEST_F(TestProgress, keeps_the_entries_of_a_lesson_that_it_does_not_know)
     saved.openLesson = "future";
     saved.bookmarks["future"].step = Step::keep;
     saved.attempts = { { "future", Step::predict, 1, 1, true, 50 } };
-    progress.Load(saved);
+    progress.Load(saved, 3);
 
     EXPECT_EQ(progress.OpenLesson(), 0u);
     EXPECT_EQ(progress.Current().bookmarks.at("future"), saved.bookmarks.at("future"));

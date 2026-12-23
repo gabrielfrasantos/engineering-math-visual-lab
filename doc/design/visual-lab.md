@@ -269,17 +269,19 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 
 - The app stores progress after each step and each committed answer, so a crash loses no answer.
 - The next start opens the last open lesson at the last step reached. The controls return to the numbers of that step.
-- The record holds a fingerprint of each question. If an update changes a question, the lesson starts again and keeps
+- The record holds a fingerprint of each question and its numbers. If an update changes a question, the lesson starts again and keeps
   its completion. The app never judges an old answer against a new question.
 - The app stores the record once at start-up, so it reports a folder that it cannot write before the learner answers.
 - A save replaces the old record only after the new record is complete.
 - The app sets an unreadable record aside, starts with empty progress and tells the learner where the old record is.
 - An older app version does not change a record from a newer version. It says so and runs without saving.
 - A second copy of the app shows the progress, says that it does not save, and does not save.
-- If a save fails, the app says so, keeps the progress in memory and tries again at the next step.
+- If a save fails, the app says so, keeps the progress in memory and tries again at the next step and at the end.
+  If the last save also fails, the app asks before it closes.
+- A lock that a crash left behind never stops the app from saving.
 - The record is plain text. Its last line counts the lines, so the app detects a record that is cut short.
 - The learner can export, import and erase all progress. An import and an erase ask first. An import of a file that
-  the app cannot read changes nothing.
+  the app cannot read changes nothing. An export also works when the app cannot save.
 - The app sends no progress, usage or personal data anywhere.
 
 ### Part J — Start-up, faults and updates

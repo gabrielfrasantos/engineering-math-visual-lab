@@ -153,6 +153,19 @@ TEST_F(TestImplicationLesson, a_hidden_point_starts_its_move_in_the_ball_that_th
     EXPECT_EQ(lesson.RestValues(), (std::vector<float>{ 0.3f, 0.2f, 0.4f, 0.6f }));
 }
 
+TEST_F(TestImplicationLesson, the_broken_scene_stays_until_the_check)
+{
+    AdvanceTo(Step::breaking);
+    lesson.SetHypothesis(false);
+    lesson.OpenProof();
+    EXPECT_FALSE(lesson.HypothesisHolds());
+    EXPECT_FLOAT_EQ(lesson.Values()[3], 1.3f);
+    lesson.Next();
+    EXPECT_FALSE(lesson.HypothesisHolds());
+    lesson.Next();
+    EXPECT_TRUE(lesson.HypothesisHolds());
+}
+
 TEST_F(TestImplicationLesson, the_same_hypothesis_again_keeps_the_values)
 {
     AdvanceTo(Step::breaking);

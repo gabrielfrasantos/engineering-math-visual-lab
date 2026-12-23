@@ -17,8 +17,8 @@ namespace lab::progress
         explicit Progress(std::vector<lesson::Lesson*> lessons);
 
         // Replaces the state of every lesson. Returns the titles of the lessons that start again,
-        // because the record does not fit their questions.
-        std::vector<std::string> Load(Record loaded);
+        // because the record does not fit their questions. The seed drives the check questions of new lessons.
+        std::vector<std::string> Load(Record loaded, std::uint32_t seed);
 
         void NoteOpen(const lesson::Lesson& lesson);
         // Call after each commit.

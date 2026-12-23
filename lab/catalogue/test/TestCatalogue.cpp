@@ -229,7 +229,7 @@ TEST_F(TestCatalogue, a_new_beginning_forgets_everything)
         Walk(lesson, 0, []() {});
         lesson.Repeat(3);
         lesson.Next();
-        lesson.StartOver();
+        lesson.StartOver(8);
 
         EXPECT_EQ(lesson.Runner().Current(), Step::claim);
         EXPECT_FALSE(lesson.Completed());
