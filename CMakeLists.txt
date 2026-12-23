@@ -7,6 +7,9 @@ if (LAB_BUILD_TESTS)
     set(BUILD_TESTING On)
 endif()
 
+# numerical-toolbox-cpp turns this on for every target. Only the targets of this repository are strict: see LabTarget.
+set(CMAKE_COMPILE_WARNING_AS_ERROR Off CACHE BOOL "" FORCE)
+
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(FetchContent)
 include(LabTarget)
