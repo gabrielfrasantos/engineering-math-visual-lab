@@ -49,6 +49,8 @@ TEST_F(TestDeterminantLesson, the_text_holds_every_item_of_the_contract)
     const auto& text = lesson.Text();
 
     EXPECT_EQ(text.title, "Determinant");
+    EXPECT_EQ(text.place, 3u);
+    EXPECT_FALSE(text.breaking.hypothesis.empty() || text.breaking.task.empty() || text.keep.pageTitle.empty());
     EXPECT_EQ(text.claim.kind, "Theorem");
     EXPECT_EQ(text.claim.hypotheses.size(), 1u);
     EXPECT_FALSE(text.claim.sentence.empty() || text.claim.conclusion.empty() || text.claim.symbols.empty());
@@ -58,6 +60,16 @@ TEST_F(TestDeterminantLesson, the_text_holds_every_item_of_the_contract)
     ASSERT_FALSE(text.proof.empty());
     for (const auto& line : text.proof)
         EXPECT_FALSE(line.text.empty() || line.reason.empty());
+}
+
+TEST_F(TestDeterminantLesson, the_claim_explains_each_symbol)
+{
+    const auto& claim = lesson.Text().claim;
+
+    for (const auto* symbol : { "f ", "A ", "x ", "u and v ", "c ", "S ", "vol S ", "det A ", "|k| ", "⇒ " })
+        EXPECT_THAT(claim.legend, testing::Contains(testing::StartsWith(symbol)));
+    for (const auto& line : claim.legend)
+        EXPECT_THAT(Panel(), HasSubstr(line));
 }
 
 TEST_F(TestDeterminantLesson, an_open_question_never_shows_its_answer)
@@ -136,6 +148,7 @@ TEST_F(TestDeterminantLesson, a_broken_hypothesis_removes_the_guarantee)
 
     EXPECT_THAT(Panel(), HasSubstr("Cube A: 0.5. Cube B: 1.5. No single number describes this map."));
     EXPECT_THAT(Panel(), HasSubstr("The claim no longer promises this."));
+    EXPECT_THAT(Panel(), HasSubstr("The theorem is still true: this map is not linear."));
     EXPECT_THAT(lesson.Banner(), HasSubstr("linear"));
 }
 
@@ -145,7 +158,7 @@ TEST_F(TestDeterminantLesson, a_broken_hypothesis_does_not_always_break_the_conc
     lesson.SetLinear(false);
     lesson.SetEntry(0, 0, 0.0f);
 
-    EXPECT_THAT(Panel(), HasSubstr("Both cubes are flat."));
+    EXPECT_THAT(Panel(), HasSubstr("too small to compare"));
     EXPECT_THAT(Panel(), testing::Not(HasSubstr("No single number")));
 }
 
@@ -183,6 +196,17 @@ TEST_F(TestDeterminantLesson, a_repeat_uses_new_numbers)
     }
 }
 
+TEST_F(TestDeterminantLesson, every_verdict_follows_the_voice)
+{
+    for (std::uint32_t seed = 0; seed < 30; ++seed)
+        for (const auto& question : { PosePrediction(seed).question, PoseCheck(seed).question })
+        {
+            ExpectVoice(question.prompt);
+            for (std::size_t answer = 0; answer < question.answers.size(); ++answer)
+                ExpectVoice(lab::lesson::Verdict(question, answer));
+        }
+}
+
 TEST_F(TestDeterminantLesson, every_text_follows_the_voice)
 {
     for (std::uint32_t seed = 0; seed < 30; ++seed)
@@ -198,6 +222,7 @@ TEST_F(TestDeterminantLesson, every_text_follows_the_voice)
                         ExpectVoice(option.text);
                 lesson.SetLinear(false);
                 ExpectVoice(Panel());
+                ExpectVoice(lesson.Banner());
             } while (lesson.OpenProof() || lesson.Next() || lesson.Commit(answer));
             EXPECT_EQ(lesson.Runner().Current(), Step::complete);
         }

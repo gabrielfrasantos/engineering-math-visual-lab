@@ -14,7 +14,7 @@ break its hypothesis, read the proof and answer one new question.
 |---|---|
 | Lesson *Determinant* | Works |
 | The other 13 lessons, the two final problems, reviews | Not started |
-| Saved progress, installers, updates | Not started |
+| Saved progress, installers, updates, own font | Not started |
 
 The [design document](doc/design/visual-lab.md) describes the complete app.
 

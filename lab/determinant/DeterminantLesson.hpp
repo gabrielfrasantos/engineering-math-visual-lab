@@ -46,6 +46,7 @@ namespace lab::determinant
 
     private:
         void EnterStep();
+        [[nodiscard]] std::vector<lesson::Paragraph> ClaimParagraphs() const;
         [[nodiscard]] std::vector<lesson::Paragraph> BreakParagraphs() const;
         [[nodiscard]] std::vector<lesson::Paragraph> ProofParagraphs() const;
 

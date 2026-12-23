@@ -72,6 +72,7 @@ The proof step is the only optional step.
 - A broken hypothesis removes the guarantee. It does not make the conclusion always false.
   The app shows one failing case and says "The claim no longer promises this".
 - One failing case is enough to reject an "every" claim. The app calls it a counterexample.
+  A case that breaks a hypothesis is a counterexample to the claim *without* that hypothesis. The app says that the theorem is still true.
 - The proof is a sketch, and the app labels it as a sketch.
 
 **Rules for the prediction:**
@@ -176,9 +177,9 @@ This example fixes the tone and the level of detail.
 |---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Claim   | "**Theorem.** If a map is linear, it scales the volume of every solid by the same factor. That factor is the size of the determinant."                          |
 | Predict | "This matrix multiplies x by 2, then adds y to it. It keeps y and multiplies z by 0.5. What happens to the volume of the box?" *It grows. It stays the same. It shrinks.*                      |
-| Verdict | "Wrong. You judged by the longest edge. The volume factor is 2 × 1 × 0.5 = 1. The slant changes no volume." *(for "It grows")*                                        |
+| Verdict | "Wrong. You judged by the longest edge. Everything below the diagonal is zero, so the volume factor is the product of the diagonal: 2 × 1 × 0.5 = 1. The slant changes no volume." *(for "It grows")*                                        |
 | Test    | "Make the box flat without a zero on the diagonal. Read the determinant when it is flat."                                                     |
-| Break   | "Switch 'linear' off. Compare the two cubes." Then: "The map now stretches z by a factor that grows with x. Cube A: 0.5. Cube B: 1.5. No single number describes this map."                                      |
+| Break   | "Switch 'linear' off. Compare the two cubes." Then: "The map now stretches z by a factor that grows with x. Cube A: 0.5. Cube B: 1.5. No single number describes this map. The claim no longer promises this. The theorem is still true: this map is not linear."                                      |
 | Prove   | Five lines. The second one names the hypothesis: "Every small cube becomes the same slanted box, only in another place. Why: The map is linear."                              |
 | Keep    | "The size of the determinant is the volume factor. Zero means that the map destroys a dimension. Negative means that it turns space inside out."                            |
 | Check   | A new matrix with a negative determinant. The question asks for the volume factor and for the orientation.                                                      |
@@ -397,7 +398,7 @@ complete lesson without a display.
 | Precision              | Single precision. Tests compare each answer with an independent double-precision reference.                                                  |
 | Dimensions             | Three at most. A picture cannot show more, and the app says when a claim also holds in higher dimensions.                                    |
 | Formulas               | Text symbols and number grids only, no typeset formulas. The app ships a font that contains every symbol that it uses.                       |
-| Language               | English. All learner text belongs to the lessons, so that a translation does not change behaviour.                                           |
+| Language               | English. The text of a lesson belongs to the lesson. The names of steps and controls belong to the window.                                           |
 | Platforms              | 64-bit Intel and AMD machines with Windows or a Debian-based Linux. Other systems build from source.                                         |
 | Install test           | Each release installs, starts, closes, starts again with saved progress, and uninstalls, on both platforms.                                  |
 | Learner profile        | One learner per system account.                                                                                                              |

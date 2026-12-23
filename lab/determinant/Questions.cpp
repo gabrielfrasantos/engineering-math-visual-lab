@@ -140,7 +140,7 @@ namespace lab::determinant
         question.right = std::abs(factor - 1.0f) < exact ? 1 : factor > 1.0f ? 0
                                                                              : 2;
         question.answers[question.right].misconception.clear();
-        question.fact = "The volume factor is " + FormatNumber(box.stretch) + " × 1 × " + FormatNumber(box.squeeze) + " = " + FormatNumber(factor) +
+        question.fact = "Everything below the diagonal is zero, so the volume factor is the product of the diagonal: " + FormatNumber(box.stretch) + " × 1 × " + FormatNumber(box.squeeze) + " = " + FormatNumber(factor) +
                         ". The slant changes no volume.";
         return { map, question };
     }
@@ -160,7 +160,7 @@ namespace lab::determinant
 
         lesson::Question question;
         question.seed = seed;
-        question.prompt = "Read the matrix in the controls. Everything below its diagonal is zero. What is the volume factor? "
+        question.prompt = "Read the matrix in the controls. What is the volume factor? "
                           "Does the map turn space inside out?";
         question.answers = {
             { "Factor " + size + ". Inside out.", "" },
@@ -169,7 +169,7 @@ namespace lab::determinant
             { "Factor " + FormatNumber(std::abs(Trace(numbers))) + (Trace(numbers) < 0.0f ? ". Inside out." : ". Not inside out."),
                 "You added the diagonal. The factors multiply." }
         };
-        question.fact = "The determinant is " + InProduct(d[0]) + " × " + InProduct(d[1]) + " × " + InProduct(d[2]) + " = " + FormatNumber(determinant) +
+        question.fact = "Everything below the diagonal is zero, so the determinant is the product of the diagonal: " + InProduct(d[0]) + " × " + InProduct(d[1]) + " × " + InProduct(d[2]) + " = " + FormatNumber(determinant) +
                         ". Its size is the volume factor. Its minus sign turns space inside out.";
         Shuffle(question);
         return { map, question };

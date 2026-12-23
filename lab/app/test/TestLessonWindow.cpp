@@ -8,7 +8,10 @@
 #include <QLabel>
 #include <QRadioButton>
 #include <QSettings>
+#include <QStatusBar>
 #include <QTemporaryDir>
+#include <QTest>
+#include <QVariantAnimation>
 #include <gmock/gmock.h>
 
 namespace
@@ -103,7 +106,13 @@ TEST_F(TestLessonWindow, the_camera_is_never_locked)
 {
     Click("primary");
 
-    EXPECT_TRUE(Find<QWidget>("scene").isEnabled());
+    auto& scene = Find<QWidget>("scene");
+    const auto before = scene.grab().toImage();
+    QTest::mousePress(&scene, Qt::LeftButton, {}, QPoint{ 200, 200 });
+    QTest::mouseMove(&scene, QPoint{ 280, 230 });
+    QTest::mouseRelease(&scene, Qt::LeftButton, {}, QPoint{ 280, 230 });
+
+    EXPECT_NE(scene.grab().toImage(), before);
 }
 
 TEST_F(TestLessonWindow, an_entry_changes_the_numbers)
@@ -119,9 +128,13 @@ TEST_F(TestLessonWindow, an_entry_that_is_typed_keeps_its_focus_and_value)
 {
     GoToTest();
     auto& entry = Find<QDoubleSpinBox>("entry12");
-    entry.setValue(1.1);
+    ASSERT_TRUE(QTest::qWaitForWindowActive(&window));
+    entry.setFocus();
+    entry.selectAll();
+    QTest::keyClicks(&entry, "1.1");
 
-    EXPECT_EQ(&Find<QDoubleSpinBox>("entry12"), &entry);
+    EXPECT_TRUE(entry.hasFocus());
+    EXPECT_FLOAT_EQ(lesson.Map().at(1, 2), 1.1f);
     EXPECT_EQ(entry.decimals(), 1);
     EXPECT_NEAR(entry.value(), 1.1, 1e-6);
 }
@@ -177,11 +190,38 @@ TEST_F(TestLessonWindow, an_animation_ends_at_the_map_of_the_lesson)
 {
     window.SetAnimations(true);
     GoToTest();
-    EXPECT_TRUE(window.Animating());
+    ASSERT_TRUE(window.Animating());
+    auto& animation = *window.findChild<QVariantAnimation*>();
+    animation.setCurrentTime(animation.duration() / 2);
+    EXPECT_THAT(Text(), HasSubstr("Determinant: 1.125"));
+    animation.setCurrentTime(animation.duration());
+
+    EXPECT_FALSE(window.Animating());
+    EXPECT_THAT(Text(), HasSubstr("Determinant: 1\n"));
+    EXPECT_TRUE(window.statusBar()->currentMessage().isEmpty());
+}
+
+TEST_F(TestLessonWindow, a_change_ends_the_animation_and_its_message)
+{
+    window.SetAnimations(true);
+    GoToTest();
+    ASSERT_TRUE(window.Animating());
+    EXPECT_THAT(window.statusBar()->currentMessage().toStdString(), HasSubstr("not part of the claim"));
     Find<QDoubleSpinBox>("entry00").setValue(3.0);
 
     EXPECT_FALSE(window.Animating());
+    EXPECT_TRUE(window.statusBar()->currentMessage().isEmpty());
     EXPECT_THAT(Text(), HasSubstr("Determinant: 1.5"));
+}
+
+TEST_F(TestLessonWindow, entries_use_a_decimal_point_in_every_country)
+{
+    QLocale::setDefault(QLocale{ QLocale::German });
+    lab::determinant::DeterminantLesson otherLesson{ 5 };
+    const lab::app::LessonWindow other{ otherLesson };
+    QLocale::setDefault(QLocale::c());
+
+    EXPECT_EQ(other.findChild<QDoubleSpinBox*>("entry00")->text(), "1.0");
 }
 
 TEST_F(TestLessonWindow, the_window_layout_survives_a_restart)
@@ -205,6 +245,18 @@ TEST_F(TestLessonWindow, a_damaged_window_layout_is_ignored)
     settings.setValue("window/splitter", 7);
 
     EXPECT_FALSE(window.Restore(settings));
+}
+
+TEST_F(TestLessonWindow, the_window_never_hedges_and_never_praises)
+{
+    do
+    {
+        for (const auto* word : { "might", "maybe", "almost", "please", "great", "!" })
+            EXPECT_THAT(Text(), Not(HasSubstr(word)));
+        if (lesson.Runner().OpenQuestion() != nullptr)
+            window.findChildren<QRadioButton*>().first()->click();
+        Click("primary");
+    } while (lesson.Runner().Current() != Step::claim);
 }
 
 TEST_F(TestLessonWindow, the_help_menu_opens_the_log_folder)

@@ -38,7 +38,8 @@ TEST_F(TestQuestions, the_first_prediction_uses_the_numbers_of_the_design)
     EXPECT_TRUE(SameMap(posed.map, Matrix{ { 2.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.5f } }));
     EXPECT_EQ(posed.question.answers[posed.question.right].text, "It stays the same.");
     EXPECT_EQ(lab::lesson::Verdict(posed.question, 0),
-        "Wrong. You judged by the longest edge. The volume factor is 2 × 1 × 0.5 = 1. The slant changes no volume.");
+        "Wrong. You judged by the longest edge. Everything below the diagonal is zero, so the volume factor is the product of the diagonal: 2 × 1 × 0.5 = 1. "
+        "The slant changes no volume.");
 }
 
 TEST_F(TestQuestions, prediction_marks_the_answer_that_the_reference_gives)
@@ -96,6 +97,13 @@ TEST_F(TestQuestions, same_seed_gives_the_same_question)
         EXPECT_EQ(PoseCheck(seed).question.right, PoseCheck(seed).question.right);
         EXPECT_EQ(PoseCheck(seed).question.prompt, PoseCheck(seed).question.prompt);
     }
+}
+
+TEST_F(TestQuestions, each_product_of_the_diagonal_states_its_condition)
+{
+    for (std::uint32_t seed = 0; seed < 50; ++seed)
+        for (const auto& question : { PosePrediction(seed).question, PoseCheck(seed).question })
+            EXPECT_THAT(question.fact, HasSubstr("Everything below the diagonal is zero, so"));
 }
 
 TEST_F(TestQuestions, the_prompt_never_states_the_determinant)

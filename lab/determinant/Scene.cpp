@@ -77,7 +77,7 @@ namespace lab::determinant
         void AddCounterexample(Stage& stage, NodeId root, const SceneState& state)
         {
             const auto numbers = Measure(state.map, state.linear);
-            if (IsFlat(numbers.cubeB - numbers.cubeA) || state.linear)
+            if (state.linear || !CubesDiffer(numbers))
                 return;
 
             const auto marker = Above(MapCube(state.map, state.linear, cubeBCentre), 5.0f * labelGap);

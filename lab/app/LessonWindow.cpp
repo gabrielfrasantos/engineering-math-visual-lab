@@ -117,7 +117,11 @@ namespace lab::app
             {
                 Draw(determinant::Blend(start, lesson.Map(), progress.toFloat()));
             });
-        connect(animation, &QVariantAnimation::finished, statusBar(), &QStatusBar::clearMessage);
+        connect(animation, &QVariantAnimation::stateChanged, this, [this](QAbstractAnimation::State state)
+            {
+                if (state == QAbstractAnimation::Stopped)
+                    statusBar()->clearMessage();
+            });
     }
 
     void LessonWindow::Advance()

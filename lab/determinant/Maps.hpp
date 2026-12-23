@@ -36,5 +36,7 @@ namespace lab::determinant
     // Positive when the faces wind outwards, negative when the solid is inside out.
     [[nodiscard]] float SignedVolume(const ui::stage::Mesh& solid);
 
+    // False when the numbers on the screen are equal, so that the scene never claims a difference that nobody sees.
+    [[nodiscard]] bool CubesDiffer(const Numbers& numbers);
     [[nodiscard]] Numbers Measure(const Matrix& matrix, bool linear);
 }

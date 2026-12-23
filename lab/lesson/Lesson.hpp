@@ -13,6 +13,7 @@ namespace lab::lesson
         std::vector<std::string> hypotheses;
         std::string conclusion;
         std::string symbols;
+        std::vector<std::string> legend;
     };
 
     struct ProofLine
@@ -21,11 +22,18 @@ namespace lab::lesson
         std::string reason;
     };
 
+    struct Break
+    {
+        std::string hypothesis;
+        std::string task;
+    };
+
     struct Takeaway
     {
         std::string sentence;
         std::string embeddedUse;
         std::string page;
+        std::string pageTitle;
         std::string code;
     };
 
@@ -33,8 +41,10 @@ namespace lab::lesson
     {
         std::string id;
         std::string track;
+        std::uint32_t place{ 0 };
         std::string title;
         Claim claim;
+        Break breaking;
         std::vector<ProofLine> proof;
         Takeaway keep;
     };

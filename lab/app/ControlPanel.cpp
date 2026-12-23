@@ -27,6 +27,7 @@ namespace lab::app
             entry->setRange(-DeterminantLesson::entryLimit, DeterminantLesson::entryLimit);
             entry->setSingleStep(0.1);
             entry->setDecimals(1);
+            entry->setLocale(QLocale::c());
             return entry;
         }
     }

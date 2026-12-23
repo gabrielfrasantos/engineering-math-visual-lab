@@ -10,6 +10,8 @@ namespace lab::determinant
     {
         // Half the smallest step that the controls can make: 0.1 × 0.1 × 0.1.
         constexpr float flatLimit{ 0.0005f };
+        // The screen shows three decimals.
+        constexpr float visibleDifference{ 0.0015f };
         constexpr float brokenGrowth{ 0.5f };
 
         Matrix FromColumns(Vector3 a, Vector3 b, Vector3 c)
@@ -93,5 +95,10 @@ namespace lab::determinant
         numbers.cubeA = CubeFactor(matrix, linear, cubeACentre);
         numbers.cubeB = CubeFactor(matrix, linear, cubeBCentre);
         return numbers;
+    }
+
+    bool CubesDiffer(const Numbers& numbers)
+    {
+        return std::abs(numbers.cubeB - numbers.cubeA) >= visibleDifference;
     }
 }

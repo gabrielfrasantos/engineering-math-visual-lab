@@ -86,6 +86,18 @@ TEST_F(TestMaps, a_flat_map_has_the_determinant_zero)
     EXPECT_NEAR(numbers.cubeA, 0.0f, tolerance);
 }
 
+TEST_F(TestMaps, two_cubes_differ_only_when_the_screen_shows_two_numbers)
+{
+    const Matrix tiny{ { 0.1f, 0.0f, 0.0f }, { 0.0f, 0.1f, 0.0f }, { 0.0f, 0.0f, 0.1f } };
+    const Matrix small{ { 0.1f, 0.0f, 0.0f }, { 0.0f, 0.1f, 0.0f }, { 0.0f, 0.0f, 0.2f } };
+
+    EXPECT_TRUE(CubesDiffer(Measure(Identity(), false)));
+    EXPECT_TRUE(CubesDiffer(Measure(small, false)));
+    EXPECT_FALSE(CubesDiffer(Measure(tiny, false)));
+    EXPECT_FALSE(CubesDiffer(Measure(flat, false)));
+    EXPECT_FALSE(CubesDiffer(Measure(Identity(), true)));
+}
+
 TEST_F(TestMaps, the_smallest_change_on_the_controls_is_not_flat)
 {
     const Matrix thin{ { 0.1f, 0.0f, 0.0f }, { 0.0f, 0.1f, 0.0f }, { 0.0f, 0.0f, 0.1f } };

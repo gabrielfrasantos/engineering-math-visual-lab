@@ -4,6 +4,7 @@ lab_add_test(lab.app_test CUSTOM_MAIN
         TestLessonWindow.cpp
     LINK
         lab.app
+        Qt6::Test
 )
 
 add_test(

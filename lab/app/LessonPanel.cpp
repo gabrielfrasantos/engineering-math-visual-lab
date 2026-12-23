@@ -129,7 +129,7 @@ namespace lab::app
     {
         const auto current = lesson.Runner().Current();
         const auto names = NamesOf(current);
-        track->setText(QString::fromStdString(lesson.Text().track + " · " + lesson.Text().title));
+        track->setText(QString::fromStdString(lesson.Text().track + " " + std::to_string(lesson.Text().place) + " · " + lesson.Text().title));
         step->setText(names.title);
         primary->setText(names.primary);
         secondary->setVisible(current == Step::breaking);
@@ -148,7 +148,9 @@ namespace lab::app
         if (lesson.Runner().Current() != Step::keep)
             return;
 
-        auto* page = new QLabel{ "<a href=\"" + QString::fromStdString(lesson.Text().keep.page) + "\">Read the algorithm page: LU decomposition</a>", this };
+        auto* page = new QLabel{ "<a href=\"" + QString::fromStdString(lesson.Text().keep.page) + "\">Read the algorithm page: " +
+                                     QString::fromStdString(lesson.Text().keep.pageTitle) + "</a>",
+            this };
         page->setOpenExternalLinks(true);
         paragraphs->addWidget(page);
     }

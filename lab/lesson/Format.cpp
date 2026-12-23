@@ -1,16 +1,17 @@
 #include "lab/lesson/Format.hpp"
 #include <array>
+#include <charconv>
 #include <cmath>
-#include <cstdio>
 
 namespace lab::lesson
 {
     std::string FormatNumber(float value)
     {
+        // printf follows the decimal comma of the system locale. to_chars does not.
         std::array<char, 64> buffer{};
-        std::snprintf(buffer.data(), buffer.size(), "%.3f", std::abs(static_cast<double>(value)));
+        const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), std::abs(value), std::chars_format::fixed, 3).ptr;
 
-        std::string text{ buffer.data() };
+        std::string text{ buffer.data(), end };
         text.erase(text.find_last_not_of('0') + 1);
         if (text.back() == '.')
             text.pop_back();
