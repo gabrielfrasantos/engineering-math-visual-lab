@@ -1,12 +1,14 @@
 #pragma once
 
-#include "lab/determinant/DeterminantLesson.hpp"
+#include "lab/lesson/Lesson.hpp"
 #include "ui/stage/StageView.hpp"
 #include <QMainWindow>
 #include <functional>
+#include <vector>
 
 class QAction;
 class QLabel;
+class QListWidget;
 class QSettings;
 class QSplitter;
 class QVariantAnimation;
@@ -27,7 +29,8 @@ namespace lab::app
         Q_OBJECT
 
     public:
-        explicit LessonWindow(determinant::DeterminantLesson& lesson);
+        // The lessons must outlive the window. There must be at least one.
+        explicit LessonWindow(std::vector<lesson::Lesson*> lessons);
 
         void SetAnimations(bool enabled);
         [[nodiscard]] bool Animating() const;
@@ -44,17 +47,23 @@ namespace lab::app
 
     private:
         void BuildMenus();
+        QWidget* BuildLeft();
         QWidget* BuildCentre();
         void Connect();
 
+        void Open(int index);
+        void UseStartView();
         void Advance();
         void ShowStep();
         void ShowChange();
-        void MoveTo(const determinant::Matrix& from);
-        void Draw(const determinant::Matrix& map);
+        void ShowList();
+        void MoveFrom(const std::vector<float>& from);
+        void Draw(const std::vector<float>& shown);
 
-        determinant::DeterminantLesson& lesson;
+        std::vector<lesson::Lesson*> lessons;
+        lesson::Lesson* lesson;
         ui::stage::StageView view;
+        QListWidget* list;
         LessonPanel* lessonPanel;
         ControlPanel* controlPanel;
         QSplitter* splitter;
@@ -62,6 +71,6 @@ namespace lab::app
         ui::backend::qt::QtPaintedWidget* scene{ nullptr };
         QAction* animations{ nullptr };
         QVariantAnimation* animation;
-        determinant::Matrix start;
+        std::vector<float> start;
     };
 }

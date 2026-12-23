@@ -1,8 +1,8 @@
 #pragma once
 
-#include "lab/lesson/Lesson.hpp"
+#include "lab/lesson/LessonText.hpp"
 
 namespace lab::determinant
 {
-    [[nodiscard]] lesson::Lesson MakeText();
+    [[nodiscard]] lesson::LessonText MakeText();
 }

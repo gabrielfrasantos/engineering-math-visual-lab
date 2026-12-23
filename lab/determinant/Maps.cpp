@@ -39,15 +39,6 @@ namespace lab::determinant
         return true;
     }
 
-    Matrix Blend(const Matrix& from, const Matrix& to, float progress)
-    {
-        Matrix result;
-        for (std::size_t row = 0; row < 3; ++row)
-            for (std::size_t column = 0; column < 3; ++column)
-                result.at(row, column) = from.at(row, column) * (1.0f - progress) + to.at(row, column) * progress;
-        return result;
-    }
-
     float Determinant(const Matrix& matrix)
     {
         solvers::LuDecomposition<float, 3> lu;

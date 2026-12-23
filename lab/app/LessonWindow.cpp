@@ -5,6 +5,7 @@
 #include "ui/backend/qt/QtTheme.hpp"
 #include <QAction>
 #include <QLabel>
+#include <QListWidget>
 #include <QMenuBar>
 #include <QRandomGenerator>
 #include <QSettings>
@@ -22,16 +23,38 @@ namespace lab::app
         constexpr auto geometryKey = "window/geometry";
         constexpr auto splitterKey = "window/splitter";
         constexpr auto animationsKey = "view/animations";
+
+        std::vector<float> Blend(const std::vector<float>& from, const std::vector<float>& to, float progress)
+        {
+            std::vector<float> values;
+            for (std::size_t i = 0; i < to.size(); ++i)
+                values.push_back(from[i] * (1.0f - progress) + to[i] * progress);
+            return values;
+        }
+
+        QString ListText(const lesson::Lesson& lesson)
+        {
+            const auto& text = lesson.Text();
+            const auto step = lesson.Runner().Current();
+            auto line = QString::fromStdString(text.track + " " + std::to_string(text.place) + " · " + text.title);
+            if (lesson.Completed())
+                line += " (complete)";
+            else if (step != lesson::Step::claim)
+                line += QString(" (step %1 of 7)").arg(static_cast<int>(step) + 1);
+            return line;
+        }
     }
 
-    LessonWindow::LessonWindow(determinant::DeterminantLesson& lesson)
-        : lesson(lesson)
-        , view(determinant::StartView())
+    LessonWindow::LessonWindow(std::vector<lesson::Lesson*> lessons)
+        : lessons(std::move(lessons))
+        , lesson(this->lessons.front())
+        , view(lesson->StartView())
+        , list(new QListWidget{ this })
         , lessonPanel(new LessonPanel{ this })
         , controlPanel(new ControlPanel{ this })
         , splitter(new QSplitter{ this })
         , animation(new QVariantAnimation{ this })
-        , start(determinant::Identity())
+        , start(lesson->Values())
     {
         setWindowTitle("Engineering Math Visual Lab");
         resize(1280, 760);
@@ -39,7 +62,7 @@ namespace lab::app
         animation->setEndValue(1.0f);
         animation->setDuration(animationMilliseconds);
 
-        splitter->addWidget(lessonPanel);
+        splitter->addWidget(BuildLeft());
         splitter->addWidget(BuildCentre());
         splitter->addWidget(controlPanel);
         splitter->setStretchFactor(1, 1);
@@ -50,7 +73,24 @@ namespace lab::app
         BuildMenus();
         Connect();
         statusBar()->showMessage("Drag to turn the scene. Turn the wheel to zoom.");
-        ShowStep();
+        Open(0);
+    }
+
+    QWidget* LessonWindow::BuildLeft()
+    {
+        auto* left = new QWidget{ this };
+        list->setObjectName("lessons");
+        for (std::size_t i = 0; i < lessons.size(); ++i)
+            list->addItem(QString{});
+        list->setCurrentRow(0);
+        list->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
+        list->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+
+        auto* layout = new QVBoxLayout{ left };
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(list);
+        layout->addWidget(lessonPanel, 1);
+        return left;
     }
 
     QWidget* LessonWindow::BuildCentre()
@@ -97,25 +137,26 @@ namespace lab::app
 
     void LessonWindow::Connect()
     {
+        connect(list, &QListWidget::currentRowChanged, this, &LessonWindow::Open);
         connect(lessonPanel, &LessonPanel::PrimaryPressed, this, &LessonWindow::Advance);
         connect(lessonPanel, &LessonPanel::SecondaryPressed, this, [this]()
             {
-                if (lesson.OpenProof())
+                if (lesson->OpenProof())
                     ShowStep();
             });
-        connect(controlPanel, &ControlPanel::EntryChanged, this, [this](int row, int column, double value)
+        connect(controlPanel, &ControlPanel::ValueChanged, this, [this](int index, double value)
             {
-                if (lesson.SetEntry(static_cast<std::size_t>(row), static_cast<std::size_t>(column), static_cast<float>(value)))
+                if (lesson->SetValue(static_cast<std::size_t>(index), static_cast<float>(value)))
                     ShowChange();
             });
-        connect(controlPanel, &ControlPanel::LinearChanged, this, [this](bool linear)
+        connect(controlPanel, &ControlPanel::HypothesisChanged, this, [this](bool holds)
             {
-                if (lesson.SetLinear(linear))
+                if (lesson->SetHypothesis(holds))
                     ShowChange();
             });
         connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant& progress)
             {
-                Draw(determinant::Blend(start, lesson.Map(), progress.toFloat()));
+                Draw(Blend(start, lesson->Values(), progress.toFloat()));
             });
         connect(animation, &QVariantAnimation::stateChanged, this, [this](QAbstractAnimation::State state)
             {
@@ -124,59 +165,83 @@ namespace lab::app
             });
     }
 
+    void LessonWindow::Open(int index)
+    {
+        if (index < 0)
+            return;
+
+        lesson = lessons[static_cast<std::size_t>(index)];
+        controlPanel->SetLesson(*lesson);
+        UseStartView();
+        ShowStep();
+    }
+
+    void LessonWindow::UseStartView()
+    {
+        const auto config = lesson->StartView();
+        view.Camera() = ui::scene::OrbitCamera{ config.pose, config.limits, config.projection };
+        view.SetOptions(config.render);
+    }
+
     void LessonWindow::Advance()
     {
-        const auto from = lesson.ShowsResult() ? lesson.Map() : determinant::Identity();
+        const auto from = lesson->ShowsResult() ? lesson->Values() : lesson->NeutralValues();
 
-        if (lesson.Runner().OpenQuestion() != nullptr)
+        if (lesson->Runner().OpenQuestion() != nullptr)
         {
             const auto answer = lessonPanel->ChosenAnswer();
-            if (!answer || !lesson.Commit(*answer))
+            if (!answer || !lesson->Commit(*answer))
                 return;
         }
-        else if (!lesson.Next())
-            lesson.Repeat(QRandomGenerator::global()->generate());
+        else if (!lesson->Next())
+            lesson->Repeat(QRandomGenerator::global()->generate());
 
         ShowStep();
-        MoveTo(from);
+        MoveFrom(from);
     }
 
     void LessonWindow::ShowStep()
     {
         animation->stop();
-        lessonPanel->ShowStep(lesson);
-        controlPanel->ShowStep(lesson);
-        Draw(lesson.Map());
+        ShowList();
+        lessonPanel->ShowStep(*lesson);
+        controlPanel->ShowStep(*lesson);
+        Draw(lesson->Values());
     }
 
     void LessonWindow::ShowChange()
     {
         animation->stop();
-        lessonPanel->ShowParagraphs(lesson);
-        Draw(lesson.Map());
+        lessonPanel->ShowParagraphs(*lesson);
+        controlPanel->ShowValues(*lesson);
+        Draw(lesson->Values());
     }
 
-    void LessonWindow::MoveTo(const determinant::Matrix& from)
+    void LessonWindow::ShowList()
     {
-        if (!animations->isChecked() || !lesson.ShowsResult() || determinant::SameMap(from, lesson.Map()))
+        for (std::size_t i = 0; i < lessons.size(); ++i)
+            list->item(static_cast<int>(i))->setText(ListText(*lessons[i]));
+    }
+
+    void LessonWindow::MoveFrom(const std::vector<float>& from)
+    {
+        if (!animations->isChecked() || !lesson->ShowsResult() || from == lesson->Values())
             return;
 
         start = from;
-        statusBar()->showMessage("The box moves to its image. The path is not part of the claim.");
+        statusBar()->showMessage("The scene moves to the new numbers. The path is not part of the claim.");
         animation->start();
     }
 
-    void LessonWindow::Draw(const determinant::Matrix& map)
+    void LessonWindow::Draw(const std::vector<float>& shown)
     {
-        const auto text = QString::fromStdString(lesson.Banner());
+        const auto text = QString::fromStdString(lesson->Banner());
         banner->setText(text);
         banner->setVisible(!text.isEmpty());
 
-        auto state = lesson.Scene();
-        state.map = map;
-        determinant::BuildScene(view.Scene(), state);
+        lesson->BuildScene(view.Scene(), shown);
         view.Refresh();
-        controlPanel->ShowNumbers(lesson, map);
+        controlPanel->ShowNumbers(*lesson, shown);
     }
 
     void LessonWindow::SetAnimations(bool enabled)

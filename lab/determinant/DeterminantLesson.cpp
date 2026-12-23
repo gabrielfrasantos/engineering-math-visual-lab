@@ -1,9 +1,10 @@
 #include "lab/determinant/DeterminantLesson.hpp"
+#include "lab/determinant/Questions.hpp"
+#include "lab/determinant/Scene.hpp"
 #include "lab/determinant/Text.hpp"
 #include "lab/lesson/Draw.hpp"
 #include "lab/lesson/Format.hpp"
-#include <cmath>
-#include <utility>
+#include <string>
 
 namespace lab::determinant
 {
@@ -14,22 +15,32 @@ namespace lab::determinant
         using lesson::ParagraphStyle;
         using lesson::Step;
 
-        constexpr const char* noProof{ "Examples do not prove a claim. The proof does." };
+        std::vector<float> ToValues(const Matrix& map)
+        {
+            std::vector<float> values;
+            for (std::size_t row = 0; row < 3; ++row)
+                for (std::size_t column = 0; column < 3; ++column)
+                    values.push_back(map.at(row, column));
+            return values;
+        }
+
+        Matrix ToMap(const std::vector<float>& values)
+        {
+            Matrix map;
+            for (std::size_t row = 0; row < 3; ++row)
+                for (std::size_t column = 0; column < 3; ++column)
+                    map.at(row, column) = values.at(3 * row + column);
+            return map;
+        }
+
+        lesson::PosedQuestion ToValues(const PosedQuestion& posed)
+        {
+            return { ToValues(posed.map), posed.question };
+        }
 
         bool ZeroOnDiagonal(const Matrix& map)
         {
             return map.at(0, 0) == 0.0f || map.at(1, 1) == 0.0f || map.at(2, 2) == 0.0f;
-        }
-
-        template<class Pose>
-        PosedQuestion PoseAnother(const Pose& pose, std::uint32_t seed, const Matrix& previous)
-        {
-            if (seed == lesson::fixedNumbers)
-                ++seed;
-            auto posed = pose(seed);
-            while (SameMap(posed.map, previous))
-                posed = pose(++seed);
-            return posed;
         }
 
         std::string TaskResult(const Matrix& map, bool linear)
@@ -45,170 +56,81 @@ namespace lab::determinant
     }
 
     DeterminantLesson::DeterminantLesson(std::uint32_t seed)
-        : text(MakeText())
-        , prediction(PosePrediction(lesson::fixedNumbers))
-        , check(PoseCheck(seed))
-        , runner(prediction.question, check.question)
-        , map(Identity())
+        : Lesson(MakeText(), ToValues(Identity()), ToValues(determinant::PosePrediction(lesson::fixedNumbers)), ToValues(determinant::PoseCheck(seed)))
     {}
 
-    const lesson::Lesson& DeterminantLesson::Text() const
+    Matrix DeterminantLesson::Map() const
     {
-        return text;
-    }
-
-    const lesson::Runner& DeterminantLesson::Runner() const
-    {
-        return runner;
-    }
-
-    const Matrix& DeterminantLesson::Map() const
-    {
-        return map;
-    }
-
-    bool DeterminantLesson::Linear() const
-    {
-        return linear;
-    }
-
-    bool DeterminantLesson::ShowsResult() const
-    {
-        return runner.Current() != Step::claim && runner.OpenQuestion() == nullptr;
-    }
-
-    SceneState DeterminantLesson::Scene() const
-    {
-        const auto step = runner.Current();
-        return { map, linear, step == Step::breaking || step == Step::prove || step == Step::keep, ShowsResult() };
+        return ToMap(Values());
     }
 
     bool DeterminantLesson::TaskDone() const
     {
-        return linear && IsFlat(Determinant(map)) && !ZeroOnDiagonal(map);
+        return HypothesisHolds() && IsFlat(Determinant(Map())) && !ZeroOnDiagonal(Map());
     }
 
-    std::string DeterminantLesson::Banner() const
+    bool DeterminantLesson::TwoCubes() const
     {
-        return linear ? std::string{} : "“" + text.breaking.hypothesis + "” is off. The claim promises nothing here.";
+        const auto step = Runner().Current();
+        return step == Step::breaking || step == Step::prove || step == Step::keep;
     }
 
-    bool DeterminantLesson::Next()
+    std::vector<lesson::ControlGroup> DeterminantLesson::Controls() const
     {
-        const auto moved = runner.Next();
-        if (moved)
-            EnterStep();
-        return moved;
+        std::vector<std::string> names;
+        for (int row = 1; row <= 3; ++row)
+            for (int column = 1; column <= 3; ++column)
+                names.push_back("Row " + std::to_string(row) + ", column " + std::to_string(column));
+        return { { "Matrix", names, -entryLimit, entryLimit, false } };
     }
 
-    bool DeterminantLesson::OpenProof()
+    std::vector<lesson::ReadOut> DeterminantLesson::ReadOuts(const std::vector<float>& shown) const
     {
-        return runner.OpenProof();
-    }
+        if (!ShowsResult())
+            return { { "Determinant: hidden", true } };
 
-    bool DeterminantLesson::Commit(std::size_t answer)
-    {
-        return runner.Commit(answer);
-    }
-
-    bool DeterminantLesson::SetEntry(std::size_t row, std::size_t column, float value)
-    {
-        if (!runner.ControlsUnlocked() || row >= 3 || column >= 3 || !(std::abs(value) <= entryLimit))
-            return false;
-
-        map.at(row, column) = value;
-        return true;
-    }
-
-    bool DeterminantLesson::SetLinear(bool value)
-    {
-        if (!runner.ControlsUnlocked())
-            return false;
-
-        linear = value;
-        return true;
-    }
-
-    void DeterminantLesson::Repeat(std::uint32_t seed)
-    {
-        prediction = PoseAnother(PosePrediction, seed, prediction.map);
-        check = PoseAnother(PoseCheck, seed, check.map);
-        runner = lesson::Runner{ prediction.question, check.question };
-        EnterStep();
-    }
-
-    void DeterminantLesson::EnterStep()
-    {
-        switch (runner.Current())
+        const auto numbers = Measure(ToMap(shown), HypothesisHolds());
+        std::vector<lesson::ReadOut> readOuts{ { "Determinant: " + (numbers.determinant ? FormatNumber(*numbers.determinant) : std::string{ "none" }), true } };
+        if (TwoCubes())
         {
-            case Step::claim:
-            case Step::breaking:
-                map = Identity();
-                linear = true;
-                break;
-            case Step::predict:
-                map = prediction.map;
-                break;
-            case Step::check:
-                map = check.map;
-                linear = true;
-                break;
-            case Step::test:
-            case Step::prove:
-            case Step::keep:
-            case Step::complete:
-                break;
+            readOuts.push_back({ "Cube A: × " + FormatNumber(numbers.cubeA) });
+            readOuts.push_back({ "Cube B: × " + FormatNumber(numbers.cubeB) });
         }
+        return readOuts;
     }
 
-    std::vector<Paragraph> DeterminantLesson::Paragraphs() const
+    ui::stage::StageViewConfig DeterminantLesson::StartView() const
     {
-        switch (runner.Current())
-        {
-            case Step::claim:
-                return ClaimParagraphs();
-            case Step::predict:
-            case Step::check:
-                return { { ParagraphStyle::body, runner.OpenQuestion()->prompt }, { ParagraphStyle::note, "Guess. A wrong guess is useful. Your answer is final." } };
-            case Step::test:
-                return { { ParagraphStyle::verdict, runner.LastVerdict() }, { ParagraphStyle::task, "Make the box flat without a zero on the diagonal. Read the determinant when it is flat." },
-                    { ParagraphStyle::body, TaskResult(map, linear) }, { ParagraphStyle::note, noProof } };
-            case Step::breaking:
-                return BreakParagraphs();
-            case Step::prove:
-                return ProofParagraphs();
-            case Step::keep:
-                return { { ParagraphStyle::body, text.keep.sentence }, { ParagraphStyle::heading, "In embedded software" }, { ParagraphStyle::body, text.keep.embeddedUse },
-                    { ParagraphStyle::note, "The claim also holds in more than three dimensions. A picture cannot show it." } };
-            case Step::complete:
-                break;
-        }
-        return { { ParagraphStyle::verdict, runner.LastVerdict() }, { ParagraphStyle::body, "The lesson is complete. A repeat uses new numbers." } };
+        return determinant::StartView();
     }
 
-    std::vector<Paragraph> DeterminantLesson::ClaimParagraphs() const
+    void DeterminantLesson::BuildScene(ui::stage::Stage& stage, const std::vector<float>& shown) const
     {
-        const auto& claim = text.claim;
-        std::vector<Paragraph> paragraphs{ { ParagraphStyle::heading, claim.kind }, { ParagraphStyle::body, claim.sentence }, { ParagraphStyle::heading, "You assume" } };
-        for (const auto& hypothesis : claim.hypotheses)
-            paragraphs.push_back({ ParagraphStyle::body, hypothesis });
-        paragraphs.push_back({ ParagraphStyle::heading, "You get" });
-        paragraphs.push_back({ ParagraphStyle::body, claim.conclusion });
-        paragraphs.push_back({ ParagraphStyle::formula, claim.symbols });
+        determinant::BuildScene(stage, { ToMap(shown), HypothesisHolds(), TwoCubes(), ShowsResult() });
+    }
 
-        std::string legend;
-        for (const auto& line : claim.legend)
-            legend += (legend.empty() ? "" : "\n") + line;
-        paragraphs.push_back({ ParagraphStyle::note, legend });
-        return paragraphs;
+    lesson::PosedQuestion DeterminantLesson::PosePrediction(std::uint32_t seed) const
+    {
+        return ToValues(determinant::PosePrediction(seed));
+    }
+
+    lesson::PosedQuestion DeterminantLesson::PoseCheck(std::uint32_t seed) const
+    {
+        return ToValues(determinant::PoseCheck(seed));
+    }
+
+    std::vector<Paragraph> DeterminantLesson::TestParagraphs() const
+    {
+        return { { ParagraphStyle::task, "Make the box flat without a zero on the diagonal. Read the determinant when it is flat." },
+            { ParagraphStyle::body, TaskResult(Map(), HypothesisHolds()) } };
     }
 
     std::vector<Paragraph> DeterminantLesson::BreakParagraphs() const
     {
-        if (linear)
-            return { { ParagraphStyle::task, text.breaking.task }, { ParagraphStyle::body, "Cube A and cube B have equal size. A linear map gives them the same factor." } };
+        if (HypothesisHolds())
+            return { { ParagraphStyle::task, Text().breaking.task }, { ParagraphStyle::body, "Cube A and cube B have equal size. A linear map gives them the same factor." } };
 
-        const auto numbers = Measure(map, linear);
+        const auto numbers = Measure(Map(), false);
         std::vector<Paragraph> paragraphs{ { ParagraphStyle::body, "The map now stretches z by a factor that grows with x." } };
         if (!CubesDiffer(numbers))
         {
@@ -218,18 +140,6 @@ namespace lab::determinant
         paragraphs.push_back({ ParagraphStyle::verdict, "Cube A: " + FormatNumber(numbers.cubeA) + ". Cube B: " + FormatNumber(numbers.cubeB) + ". No single number describes this map." });
         paragraphs.push_back({ ParagraphStyle::body, "The claim no longer promises this. The theorem is still true: this map is not linear." });
         paragraphs.push_back({ ParagraphStyle::body, "The two cubes are a counterexample to another claim: “Every map gives every solid the same factor.”" });
-        return paragraphs;
-    }
-
-    std::vector<Paragraph> DeterminantLesson::ProofParagraphs() const
-    {
-        std::vector<Paragraph> paragraphs{ { ParagraphStyle::heading, "Sketch of the proof" } };
-        for (std::size_t i = 0; i < text.proof.size(); ++i)
-        {
-            paragraphs.push_back({ ParagraphStyle::body, std::to_string(i + 1) + ". " + text.proof[i].text });
-            paragraphs.push_back({ ParagraphStyle::note, "Why: " + text.proof[i].reason });
-        }
-        paragraphs.push_back({ ParagraphStyle::note, "This is a sketch. The full proof also bounds the gaps at a slanted or curved surface." });
         return paragraphs;
     }
 }

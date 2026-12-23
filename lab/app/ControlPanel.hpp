@@ -1,19 +1,19 @@
 #pragma once
 
-#include "lab/determinant/DeterminantLesson.hpp"
+#include "lab/lesson/Lesson.hpp"
 #include <QWidget>
-#include <array>
+#include <vector>
 
 class QCheckBox;
 class QDoubleSpinBox;
-class QGridLayout;
 class QLabel;
 class QPlainTextEdit;
 class QToolButton;
+class QVBoxLayout;
 
 namespace lab::app
 {
-    // The right side of the window: the matrix, the hypothesis, the live numbers and the code.
+    // The right side of the window: the controls, the hypothesis, the live numbers and the code.
     class ControlPanel
         : public QWidget
     {
@@ -22,22 +22,24 @@ namespace lab::app
     public:
         explicit ControlPanel(QWidget* parent = nullptr);
 
-        void ShowStep(const determinant::DeterminantLesson& lesson);
-        void ShowNumbers(const determinant::DeterminantLesson& lesson, const determinant::Matrix& shown);
+        void SetLesson(const lesson::Lesson& lesson);
+        void ShowStep(const lesson::Lesson& lesson);
+        void ShowValues(const lesson::Lesson& lesson);
+        void ShowNumbers(const lesson::Lesson& lesson, const std::vector<float>& shown);
 
     signals:
-        void EntryChanged(int row, int column, double value);
-        void LinearChanged(bool linear);
+        void ValueChanged(int index, double value);
+        void HypothesisChanged(bool holds);
 
     private:
-        QWidget* MakeMatrix();
-        QWidget* MakeNumbers();
+        QWidget* MakeGroup(const lesson::ControlGroup& group);
+        void SetUpCode();
 
-        std::array<std::array<QDoubleSpinBox*, 3>, 3> entries{};
+        std::vector<QDoubleSpinBox*> controls;
         QLabel* lock;
-        QCheckBox* linear;
-        QLabel* determinant{ nullptr };
-        QLabel* cubes{ nullptr };
+        QVBoxLayout* groupLayout;
+        QCheckBox* hypothesis;
+        QVBoxLayout* numbers;
         QToolButton* showCode;
         QPlainTextEdit* code;
     };

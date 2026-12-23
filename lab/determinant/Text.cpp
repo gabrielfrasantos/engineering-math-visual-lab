@@ -47,6 +47,7 @@ namespace lab::determinant
                             "Negative means that it turns space inside out.";
             keep.embeddedUse = "The columns of a mounting matrix are the axes of a sensor. A negative determinant shows that the axes are mirrored, "
                                "for example because one axis is reversed. A positive determinant does not prove that every axis is correct.";
+            keep.scope = "The claim also holds in more than three dimensions. A picture cannot show it.";
             keep.page = "https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/LuDecomposition.md";
             keep.pageTitle = "LU decomposition";
             keep.code = exampleText;
@@ -54,9 +55,9 @@ namespace lab::determinant
         }
     }
 
-    lesson::Lesson MakeText()
+    lesson::LessonText MakeText()
     {
-        lesson::Lesson text;
+        lesson::LessonText text;
         text.id = "determinant";
         text.track = "Matrices";
         text.place = 3;
@@ -64,6 +65,7 @@ namespace lab::determinant
         text.claim = MakeClaim();
         text.breaking = { "linear", "Switch “linear” off. Compare the two cubes." };
         text.proof = MakeProof();
+        text.proofGap = "This is a sketch. The full proof also bounds the gaps at a slanted or curved surface.";
         text.keep = MakeTakeaway();
         return text;
     }

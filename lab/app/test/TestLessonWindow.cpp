@@ -1,4 +1,5 @@
 #include "lab/app/LessonWindow.hpp"
+#include "lab/determinant/DeterminantLesson.hpp"
 #include "ui/backend/qt/QtPaintedWidget.hpp"
 #include <QAbstractButton>
 #include <QAction>
@@ -6,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QLabel>
+#include <QListWidget>
 #include <QRadioButton>
 #include <QSettings>
 #include <QStatusBar>
@@ -73,7 +75,8 @@ namespace
         }
 
         lab::determinant::DeterminantLesson lesson{ 5 };
-        lab::app::LessonWindow window{ lesson };
+        lab::determinant::DeterminantLesson second{ 6 };
+        lab::app::LessonWindow window{ { &lesson, &second } };
     };
 }
 
@@ -91,13 +94,13 @@ TEST_F(TestLessonWindow, commit_needs_an_answer)
 TEST_F(TestLessonWindow, controls_unlock_after_the_commit)
 {
     Click("primary");
-    EXPECT_FALSE(Find<QDoubleSpinBox>("entry00").isEnabled());
-    EXPECT_FALSE(Find<QCheckBox>("linear").isEnabled());
+    EXPECT_FALSE(Find<QDoubleSpinBox>("control0").isEnabled());
+    EXPECT_FALSE(Find<QCheckBox>("hypothesis").isEnabled());
     EXPECT_THAT(Text(), Not(HasSubstr("Determinant: 1")));
 
     Answer(0);
-    EXPECT_TRUE(Find<QDoubleSpinBox>("entry00").isEnabled());
-    EXPECT_TRUE(Find<QCheckBox>("linear").isEnabled());
+    EXPECT_TRUE(Find<QDoubleSpinBox>("control0").isEnabled());
+    EXPECT_TRUE(Find<QCheckBox>("hypothesis").isEnabled());
     EXPECT_THAT(Text(), HasSubstr("Wrong. You judged by the longest edge."));
     EXPECT_THAT(Text(), HasSubstr("Determinant: 1"));
 }
@@ -118,7 +121,7 @@ TEST_F(TestLessonWindow, the_camera_is_never_locked)
 TEST_F(TestLessonWindow, an_entry_changes_the_numbers)
 {
     GoToTest();
-    Find<QDoubleSpinBox>("entry00").setValue(3.0);
+    Find<QDoubleSpinBox>("control0").setValue(3.0);
 
     EXPECT_FLOAT_EQ(lesson.Map().at(0, 0), 3.0f);
     EXPECT_THAT(Text(), HasSubstr("Determinant: 1.5"));
@@ -127,7 +130,7 @@ TEST_F(TestLessonWindow, an_entry_changes_the_numbers)
 TEST_F(TestLessonWindow, an_entry_that_is_typed_keeps_its_focus_and_value)
 {
     GoToTest();
-    auto& entry = Find<QDoubleSpinBox>("entry12");
+    auto& entry = Find<QDoubleSpinBox>("control5");
     ASSERT_TRUE(QTest::qWaitForWindowActive(&window));
     entry.setFocus();
     entry.selectAll();
@@ -143,7 +146,7 @@ TEST_F(TestLessonWindow, a_broken_hypothesis_shows_a_banner_and_no_determinant)
 {
     GoToBreak();
     EXPECT_FALSE(Find<QLabel>("banner").isVisible());
-    Find<QCheckBox>("linear").click();
+    Find<QCheckBox>("hypothesis").click();
 
     EXPECT_TRUE(Find<QLabel>("banner").isVisible());
     EXPECT_THAT(Text(), HasSubstr("Cube A: 0.5. Cube B: 1.5."));
@@ -207,7 +210,7 @@ TEST_F(TestLessonWindow, a_change_ends_the_animation_and_its_message)
     GoToTest();
     ASSERT_TRUE(window.Animating());
     EXPECT_THAT(window.statusBar()->currentMessage().toStdString(), HasSubstr("not part of the claim"));
-    Find<QDoubleSpinBox>("entry00").setValue(3.0);
+    Find<QDoubleSpinBox>("control0").setValue(3.0);
 
     EXPECT_FALSE(window.Animating());
     EXPECT_TRUE(window.statusBar()->currentMessage().isEmpty());
@@ -218,10 +221,10 @@ TEST_F(TestLessonWindow, entries_use_a_decimal_point_in_every_country)
 {
     QLocale::setDefault(QLocale{ QLocale::German });
     lab::determinant::DeterminantLesson otherLesson{ 5 };
-    const lab::app::LessonWindow other{ otherLesson };
+    const lab::app::LessonWindow other{ { &otherLesson } };
     QLocale::setDefault(QLocale::c());
 
-    EXPECT_EQ(other.findChild<QDoubleSpinBox*>("entry00")->text(), "1.0");
+    EXPECT_EQ(other.findChild<QDoubleSpinBox*>("control0")->text(), "1.0");
 }
 
 TEST_F(TestLessonWindow, the_window_layout_survives_a_restart)
@@ -232,7 +235,7 @@ TEST_F(TestLessonWindow, the_window_layout_survives_a_restart)
     window.Save(settings);
 
     lab::determinant::DeterminantLesson otherLesson{ 5 };
-    lab::app::LessonWindow other{ otherLesson };
+    lab::app::LessonWindow other{ { &otherLesson } };
     EXPECT_TRUE(other.Restore(settings));
     EXPECT_FALSE(other.findChild<QAction*>("animations")->isChecked());
 }
@@ -257,6 +260,59 @@ TEST_F(TestLessonWindow, the_window_never_hedges_and_never_praises)
             window.findChildren<QRadioButton*>().first()->click();
         Click("primary");
     } while (lesson.Runner().Current() != Step::claim);
+}
+
+TEST_F(TestLessonWindow, the_list_names_each_lesson_and_its_state)
+{
+    const auto& list = Find<QListWidget>("lessons");
+
+    ASSERT_EQ(list.count(), 2);
+    EXPECT_EQ(list.item(0)->text().toStdString(), "Matrices 3 · Determinant");
+    GoToTest();
+    EXPECT_EQ(list.item(0)->text().toStdString(), "Matrices 3 · Determinant (step 3 of 7)");
+    EXPECT_EQ(list.item(1)->text().toStdString(), "Matrices 3 · Determinant");
+}
+
+TEST_F(TestLessonWindow, a_complete_lesson_stays_complete_during_a_repeat)
+{
+    GoToBreak();
+    Click("primary");
+    Click("primary");
+    Answer(0);
+    EXPECT_EQ(Find<QListWidget>("lessons").item(0)->text().toStdString(), "Matrices 3 · Determinant (complete)");
+    Click("primary");
+    Click("primary");
+    EXPECT_EQ(Find<QListWidget>("lessons").item(0)->text().toStdString(), "Matrices 3 · Determinant (complete)");
+}
+
+TEST_F(TestLessonWindow, a_lesson_that_the_learner_left_returns_to_its_step)
+{
+    GoToTest();
+    Find<QDoubleSpinBox>("control0").setValue(3.0);
+    Find<QListWidget>("lessons").setCurrentRow(1);
+    EXPECT_THAT(Text(), HasSubstr("Step 1 of 7"));
+    EXPECT_FALSE(Find<QDoubleSpinBox>("control0").isEnabled());
+    Click("primary");
+    EXPECT_EQ(second.Runner().Current(), Step::predict);
+    EXPECT_EQ(lesson.Runner().Current(), Step::test);
+
+    Find<QListWidget>("lessons").setCurrentRow(0);
+    EXPECT_THAT(Text(), HasSubstr("Step 3 of 7"));
+    EXPECT_THAT(Text(), HasSubstr("Determinant: 1.5"));
+    EXPECT_FLOAT_EQ(Find<QDoubleSpinBox>("control0").value(), 3.0f);
+    Find<QDoubleSpinBox>("control0").setValue(2.0);
+    EXPECT_FLOAT_EQ(lesson.Map().at(0, 0), 2.0f);
+}
+
+TEST_F(TestLessonWindow, a_change_of_lesson_ends_the_animation)
+{
+    window.SetAnimations(true);
+    GoToTest();
+    ASSERT_TRUE(window.Animating());
+    Find<QListWidget>("lessons").setCurrentRow(1);
+
+    EXPECT_FALSE(window.Animating());
+    EXPECT_THAT(Text(), HasSubstr("Determinant: hidden"));
 }
 
 TEST_F(TestLessonWindow, the_help_menu_opens_the_log_folder)

@@ -1,4 +1,5 @@
 #include "lab/app/LessonPanel.hpp"
+#include "lab/app/Widgets.hpp"
 #include "ui/backend/qt/QtTheme.hpp"
 #include <QButtonGroup>
 #include <QLabel>
@@ -42,23 +43,6 @@ namespace lab::app
                     break;
             }
             return { "Complete", "Repeat with new numbers" };
-        }
-
-        void Clear(QVBoxLayout& layout)
-        {
-            while (auto* item = layout.takeAt(0))
-            {
-                delete item->widget();
-                delete item;
-            }
-        }
-
-        void Scale(QWidget& widget, double factor, bool bold)
-        {
-            auto font = widget.font();
-            font.setPointSizeF(font.pointSizeF() * factor);
-            font.setBold(bold);
-            widget.setFont(font);
         }
 
         QLabel* MakeParagraph(const lesson::Paragraph& paragraph, QWidget* parent)
@@ -125,7 +109,7 @@ namespace lab::app
             });
     }
 
-    void LessonPanel::ShowStep(const determinant::DeterminantLesson& lesson)
+    void LessonPanel::ShowStep(const lesson::Lesson& lesson)
     {
         const auto current = lesson.Runner().Current();
         const auto names = NamesOf(current);
@@ -138,14 +122,14 @@ namespace lab::app
         ShowAnswers(lesson.Runner().OpenQuestion());
     }
 
-    void LessonPanel::ShowParagraphs(const determinant::DeterminantLesson& lesson)
+    void LessonPanel::ShowParagraphs(const lesson::Lesson& lesson)
     {
         Clear(*paragraphs);
         for (const auto& paragraph : lesson.Paragraphs())
             if (!paragraph.text.empty())
                 paragraphs->addWidget(MakeParagraph(paragraph, this));
 
-        if (lesson.Runner().Current() != Step::keep)
+        if (lesson.Runner().Current() != Step::keep || lesson.Text().keep.page.empty())
             return;
 
         auto* page = new QLabel{ "<a href=\"" + QString::fromStdString(lesson.Text().keep.page) + "\">Read the algorithm page: " +

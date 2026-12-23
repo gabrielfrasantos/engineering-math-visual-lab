@@ -105,13 +105,6 @@ TEST_F(TestMaps, the_smallest_change_on_the_controls_is_not_flat)
     EXPECT_FALSE(IsFlat(Determinant(thin)));
 }
 
-TEST_F(TestMaps, a_blend_starts_and_ends_at_its_maps)
-{
-    EXPECT_TRUE(SameMap(Blend(Identity(), flat, 0.0f), Identity()));
-    EXPECT_TRUE(SameMap(Blend(Identity(), flat, 1.0f), flat));
-    EXPECT_NEAR(Blend(Identity(), flat, 0.5f).at(0, 1), 1.0f, tolerance);
-}
-
 TEST_F(TestMaps, the_code_that_the_lesson_shows_gives_the_volume_factor)
 {
     EXPECT_NEAR(RunExample(), 1.0f, tolerance);

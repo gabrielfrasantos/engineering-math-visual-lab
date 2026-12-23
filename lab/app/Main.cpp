@@ -1,4 +1,5 @@
 #include "lab/app/LessonWindow.hpp"
+#include "lab/catalogue/Catalogue.hpp"
 #include "ui/backend/qt/QtTheme.hpp"
 #include "ui/backend/qt/update/CrashReporter.hpp"
 #include "ui/backend/qt/update/IssueLog.hpp"
@@ -70,8 +71,8 @@ int main(int argc, char* argv[])
     QApplication application{ argc, argv };
     ui::backend::qt::ApplyTheme(ui::theme::Light());
 
-    lab::determinant::DeterminantLesson lesson{ QRandomGenerator::global()->generate() };
-    lab::app::LessonWindow window{ lesson };
+    lab::catalogue::Catalogue catalogue{ QRandomGenerator::global()->generate() };
+    lab::app::LessonWindow window{ catalogue.Lessons() };
     QSettings settings{ DataFolder().filePath("settings.ini"), QSettings::IniFormat };
     RestoreLayout(log, window, settings, safeStart);
 

@@ -23,7 +23,6 @@ namespace lab::determinant
 
     [[nodiscard]] Matrix Identity();
     [[nodiscard]] bool SameMap(const Matrix& a, const Matrix& b);
-    [[nodiscard]] Matrix Blend(const Matrix& from, const Matrix& to, float progress);
     [[nodiscard]] float Determinant(const Matrix& matrix);
     [[nodiscard]] bool IsFlat(float volumeFactor);
 

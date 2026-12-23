@@ -1,4 +1,5 @@
 #include "lab/determinant/DeterminantLesson.hpp"
+#include "lab/determinant/Questions.hpp"
 #include "lab/determinant/test/Reference.hpp"
 #include <algorithm>
 #include <cctype>
@@ -27,6 +28,17 @@ namespace
             for (const auto& paragraph : lesson.Paragraphs())
                 all += paragraph.text + "\n";
             return all;
+        }
+
+        std::vector<std::string> LabelsWithNumbers() const
+        {
+            ui::stage::Stage stage;
+            lesson.BuildScene(stage, lesson.Values());
+            std::vector<std::string> labels;
+            for (const auto& label : stage.Labels())
+                if (label.Text().find("×") != std::string_view::npos)
+                    labels.emplace_back(label.Text());
+            return labels;
         }
 
         static void ExpectVoice(const std::string& text)
@@ -76,34 +88,33 @@ TEST_F(TestDeterminantLesson, an_open_question_never_shows_its_answer)
 {
     AdvanceTo(Step::predict);
     EXPECT_FALSE(lesson.ShowsResult());
-    EXPECT_FALSE(lesson.Scene().showOutput);
+    EXPECT_TRUE(LabelsWithNumbers().empty());
     AdvanceTo(Step::check);
     EXPECT_FALSE(lesson.ShowsResult());
-    EXPECT_FALSE(lesson.Scene().showOutput);
+    EXPECT_TRUE(LabelsWithNumbers().empty());
     AdvanceTo(Step::complete);
     EXPECT_TRUE(lesson.ShowsResult());
 }
 
 TEST_F(TestDeterminantLesson, controls_change_the_map_only_while_they_are_unlocked)
 {
-    EXPECT_FALSE(lesson.SetEntry(0, 0, 3.0f));
-    EXPECT_FALSE(lesson.SetLinear(false));
+    EXPECT_FALSE(lesson.SetValue(0, 3.0f));
+    EXPECT_FALSE(lesson.SetHypothesis(false));
     AdvanceTo(Step::test);
-    EXPECT_TRUE(lesson.SetEntry(0, 0, 3.0f));
+    EXPECT_TRUE(lesson.SetValue(0, 3.0f));
     EXPECT_FLOAT_EQ(lesson.Map().at(0, 0), 3.0f);
-    EXPECT_TRUE(lesson.SetLinear(false));
+    EXPECT_TRUE(lesson.SetHypothesis(false));
     AdvanceTo(Step::check);
-    EXPECT_TRUE(lesson.Linear());
-    EXPECT_FALSE(lesson.SetEntry(0, 0, 1.0f));
+    EXPECT_TRUE(lesson.HypothesisHolds());
+    EXPECT_FALSE(lesson.SetValue(0, 1.0f));
 }
 
 TEST_F(TestDeterminantLesson, rejects_an_entry_outside_the_controls)
 {
     AdvanceTo(Step::test);
 
-    EXPECT_FALSE(lesson.SetEntry(3, 0, 1.0f));
-    EXPECT_FALSE(lesson.SetEntry(0, 3, 1.0f));
-    EXPECT_FALSE(lesson.SetEntry(0, 0, DeterminantLesson::entryLimit + 0.1f));
+    EXPECT_FALSE(lesson.SetValue(9, 1.0f));
+    EXPECT_FALSE(lesson.SetValue(0, DeterminantLesson::entryLimit + 0.1f));
 }
 
 TEST_F(TestDeterminantLesson, the_task_needs_a_flat_box_without_a_zero_on_the_diagonal)
@@ -111,12 +122,12 @@ TEST_F(TestDeterminantLesson, the_task_needs_a_flat_box_without_a_zero_on_the_di
     AdvanceTo(Step::test);
     EXPECT_FALSE(lesson.TaskDone());
 
-    lesson.SetEntry(2, 2, 0.0f);
+    lesson.SetValue(8, 0.0f);
     EXPECT_FALSE(lesson.TaskDone());
     EXPECT_THAT(Panel(), HasSubstr("a zero on the diagonal"));
 
-    lesson.SetEntry(2, 2, 1.0f);
-    lesson.SetEntry(1, 0, 2.0f);
+    lesson.SetValue(8, 1.0f);
+    lesson.SetValue(3, 2.0f);
     EXPECT_TRUE(lesson.TaskDone());
     EXPECT_THAT(Panel(), HasSubstr("The box is flat. The determinant is 0."));
 }
@@ -131,20 +142,20 @@ TEST_F(TestDeterminantLesson, the_test_step_says_that_examples_prove_nothing)
 TEST_F(TestDeterminantLesson, the_break_step_starts_from_the_map_that_changes_nothing)
 {
     AdvanceTo(Step::test);
-    lesson.SetEntry(0, 0, 0.0f);
-    lesson.SetLinear(false);
+    lesson.SetValue(0, 0.0f);
+    lesson.SetHypothesis(false);
     AdvanceTo(Step::breaking);
 
     EXPECT_TRUE(SameMap(lesson.Map(), Identity()));
-    EXPECT_TRUE(lesson.Linear());
-    EXPECT_TRUE(lesson.Scene().twoCubes);
+    EXPECT_TRUE(lesson.HypothesisHolds());
+    EXPECT_EQ(LabelsWithNumbers().size(), 2u);
     EXPECT_TRUE(lesson.Banner().empty());
 }
 
 TEST_F(TestDeterminantLesson, a_broken_hypothesis_removes_the_guarantee)
 {
     AdvanceTo(Step::breaking);
-    lesson.SetLinear(false);
+    lesson.SetHypothesis(false);
 
     EXPECT_THAT(Panel(), HasSubstr("Cube A: 0.5. Cube B: 1.5. No single number describes this map."));
     EXPECT_THAT(Panel(), HasSubstr("The claim no longer promises this."));
@@ -155,8 +166,8 @@ TEST_F(TestDeterminantLesson, a_broken_hypothesis_removes_the_guarantee)
 TEST_F(TestDeterminantLesson, a_broken_hypothesis_does_not_always_break_the_conclusion)
 {
     AdvanceTo(Step::breaking);
-    lesson.SetLinear(false);
-    lesson.SetEntry(0, 0, 0.0f);
+    lesson.SetHypothesis(false);
+    lesson.SetValue(0, 0.0f);
 
     EXPECT_THAT(Panel(), HasSubstr("too small to compare"));
     EXPECT_THAT(Panel(), testing::Not(HasSubstr("No single number")));
@@ -220,7 +231,7 @@ TEST_F(TestDeterminantLesson, every_text_follows_the_voice)
                 if (const auto* question = lesson.Runner().OpenQuestion())
                     for (const auto& option : question->answers)
                         ExpectVoice(option.text);
-                lesson.SetLinear(false);
+                lesson.SetHypothesis(false);
                 ExpectVoice(Panel());
                 ExpectVoice(lesson.Banner());
             } while (lesson.OpenProof() || lesson.Next() || lesson.Commit(answer));

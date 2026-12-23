@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lab/determinant/DeterminantLesson.hpp"
+#include "lab/lesson/Lesson.hpp"
 #include <QWidget>
 #include <optional>
 
@@ -20,8 +20,8 @@ namespace lab::app
     public:
         explicit LessonPanel(QWidget* parent = nullptr);
 
-        void ShowStep(const determinant::DeterminantLesson& lesson);
-        void ShowParagraphs(const determinant::DeterminantLesson& lesson);
+        void ShowStep(const lesson::Lesson& lesson);
+        void ShowParagraphs(const lesson::Lesson& lesson);
 
         [[nodiscard]] std::optional<std::size_t> ChosenAnswer() const;
 

@@ -1,5 +1,5 @@
 #include "lab/app/ControlPanel.hpp"
-#include "lab/lesson/Format.hpp"
+#include "lab/app/Widgets.hpp"
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QFontDatabase>
@@ -15,35 +15,55 @@ namespace lab::app
 {
     namespace
     {
-        using determinant::DeterminantLesson;
-        using lesson::FormatNumber;
         using lesson::Step;
 
-        QDoubleSpinBox* MakeEntry(QWidget* parent, int row, int column)
+        constexpr int controlsInRow{ 3 };
+
+        QDoubleSpinBox* MakeControl(QWidget* parent, int index, const QString& name, const lesson::ControlGroup& group)
         {
-            auto* entry = new QDoubleSpinBox{ parent };
-            entry->setObjectName(QString("entry%1%2").arg(row).arg(column));
-            entry->setAccessibleName(QString("Row %1, column %2").arg(row + 1).arg(column + 1));
-            entry->setRange(-DeterminantLesson::entryLimit, DeterminantLesson::entryLimit);
-            entry->setSingleStep(0.1);
-            entry->setDecimals(1);
-            entry->setLocale(QLocale::c());
-            return entry;
+            auto* control = new QDoubleSpinBox{ parent };
+            control->setObjectName(QString("control%1").arg(index));
+            control->setAccessibleName(name);
+            control->setRange(static_cast<double>(group.minimum), static_cast<double>(group.maximum));
+            control->setSingleStep(0.1);
+            control->setDecimals(1);
+            control->setLocale(QLocale::c());
+            return control;
         }
     }
 
     ControlPanel::ControlPanel(QWidget* parent)
         : QWidget(parent)
         , lock(new QLabel{ this })
-        , linear(new QCheckBox{ "linear", this })
+        , groupLayout(new QVBoxLayout)
+        , hypothesis(new QCheckBox{ this })
+        , numbers(new QVBoxLayout)
         , showCode(new QToolButton{ this })
         , code(new QPlainTextEdit{ this })
     {
         lock->setWordWrap(true);
-        linear->setObjectName("linear");
+        hypothesis->setObjectName("hypothesis");
         auto* hypotheses = new QGroupBox{ "Hypotheses", this };
-        (new QVBoxLayout{ hypotheses })->addWidget(linear);
+        (new QVBoxLayout{ hypotheses })->addWidget(hypothesis);
+        auto* liveNumbers = new QGroupBox{ "Live numbers", this };
+        liveNumbers->setLayout(numbers);
+        SetUpCode();
 
+        auto* layout = new QVBoxLayout{ this };
+        layout->addWidget(lock);
+        layout->addLayout(groupLayout);
+        layout->addWidget(hypotheses);
+        layout->addWidget(liveNumbers);
+        layout->addWidget(showCode);
+        layout->addWidget(code, 1);
+        layout->addStretch();
+        setMinimumWidth(320);
+
+        connect(hypothesis, &QCheckBox::toggled, this, &ControlPanel::HypothesisChanged);
+    }
+
+    void ControlPanel::SetUpCode()
+    {
         showCode->setObjectName("showCode");
         showCode->setText("Show the code");
         showCode->setCheckable(true);
@@ -54,17 +74,6 @@ namespace lab::app
         code->setLineWrapMode(QPlainTextEdit::NoWrap);
         code->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
 
-        auto* layout = new QVBoxLayout{ this };
-        layout->addWidget(lock);
-        layout->addWidget(MakeMatrix());
-        layout->addWidget(hypotheses);
-        layout->addWidget(MakeNumbers());
-        layout->addWidget(showCode);
-        layout->addWidget(code, 1);
-        layout->addStretch();
-        setMinimumWidth(320);
-
-        connect(linear, &QCheckBox::toggled, this, &ControlPanel::LinearChanged);
         connect(showCode, &QToolButton::toggled, this, [this](bool open)
             {
                 code->setVisible(open);
@@ -72,74 +81,84 @@ namespace lab::app
             });
     }
 
-    QWidget* ControlPanel::MakeMatrix()
+    QWidget* ControlPanel::MakeGroup(const lesson::ControlGroup& group)
     {
-        auto* box = new QGroupBox{ "Matrix", this };
+        auto* box = new QGroupBox{ QString::fromStdString(group.title), this };
         auto* grid = new QGridLayout{ box };
-        for (int row = 0; row < 3; ++row)
-            for (int column = 0; column < 3; ++column)
-            {
-                auto* entry = MakeEntry(box, row, column);
-                entries[row][column] = entry;
-                grid->addWidget(entry, row, column);
-                connect(entry, &QDoubleSpinBox::valueChanged, this, [this, row, column](double value)
-                    {
-                        emit EntryChanged(row, column, value);
-                    });
-            }
+        for (std::size_t i = 0; i < group.names.size(); ++i)
+        {
+            const auto index = static_cast<int>(controls.size());
+            const auto name = QString::fromStdString(group.names[i]);
+            const auto row = 2 * (static_cast<int>(i) / controlsInRow);
+            const auto column = static_cast<int>(i) % controlsInRow;
+            auto* control = MakeControl(box, index, name, group);
+            if (group.showNames)
+                grid->addWidget(new QLabel{ name, box }, row, column);
+            grid->addWidget(control, row + 1, column);
+            controls.push_back(control);
+            connect(control, &QDoubleSpinBox::valueChanged, this, [this, index](double value)
+                {
+                    emit ValueChanged(index, value);
+                });
+        }
         return box;
     }
 
-    QWidget* ControlPanel::MakeNumbers()
+    void ControlPanel::SetLesson(const lesson::Lesson& lesson)
     {
-        auto* box = new QGroupBox{ "Live numbers", this };
-        auto* layout = new QVBoxLayout{ box };
-        determinant = new QLabel{ box };
-        cubes = new QLabel{ box };
-        auto font = determinant->font();
-        font.setPointSizeF(font.pointSizeF() * 1.4);
-        font.setBold(true);
-        determinant->setFont(font);
-        layout->addWidget(determinant);
-        layout->addWidget(cubes);
-        return box;
+        Clear(*groupLayout);
+        controls.clear();
+        for (const auto& group : lesson.Controls())
+            groupLayout->addWidget(MakeGroup(group));
+
+        hypothesis->setText(QString::fromStdString(lesson.Text().breaking.hypothesis));
+        code->setPlainText(QString::fromStdString(lesson.Text().keep.code));
     }
 
-    void ControlPanel::ShowStep(const DeterminantLesson& lesson)
+    void ControlPanel::ShowStep(const lesson::Lesson& lesson)
     {
         const auto unlocked = lesson.Runner().ControlsUnlocked();
         const auto step = lesson.Runner().Current();
         lock->setText(unlocked ? "The controls are unlocked." : step == Step::complete ? "The lesson is complete. The controls are locked."
                                                                                        : "Locked. Commit an answer first.");
-        for (std::size_t row = 0; row < 3; ++row)
-            for (std::size_t column = 0; column < 3; ++column)
-            {
-                const QSignalBlocker blocker{ entries[row][column] };
-                entries[row][column]->setValue(static_cast<double>(lesson.Map().at(row, column)));
-                entries[row][column]->setEnabled(unlocked);
-            }
-
-        const QSignalBlocker blocker{ linear };
-        linear->setChecked(lesson.Linear());
-        linear->setEnabled(unlocked);
+        for (auto* control : controls)
+            control->setEnabled(unlocked);
+        hypothesis->setEnabled(unlocked);
+        ShowValues(lesson);
 
         showCode->setVisible(step == Step::keep);
         showCode->setChecked(false);
         code->setVisible(false);
-        code->setPlainText(QString::fromStdString(lesson.Text().keep.code));
     }
 
-    void ControlPanel::ShowNumbers(const DeterminantLesson& lesson, const determinant::Matrix& shown)
+    void ControlPanel::ShowValues(const lesson::Lesson& lesson)
     {
-        cubes->setVisible(lesson.Scene().twoCubes);
-        if (!lesson.ShowsResult())
-        {
-            determinant->setText("Determinant: hidden");
-            return;
-        }
+        std::size_t index = 0;
+        for (const auto& group : lesson.Controls())
+            for (std::size_t i = 0; i < group.names.size(); ++i, ++index)
+            {
+                auto& control = *controls[index];
+                const QSignalBlocker blocker{ control };
+                control.setRange(static_cast<double>(group.minimum), static_cast<double>(group.maximum));
+                // An equal value stays untouched, so that the text under the cursor of the learner does not change.
+                if (static_cast<float>(control.value()) != lesson.Values()[index])
+                    control.setValue(static_cast<double>(lesson.Values()[index]));
+            }
 
-        const auto numbers = determinant::Measure(shown, lesson.Linear());
-        determinant->setText("Determinant: " + (numbers.determinant ? QString::fromStdString(FormatNumber(*numbers.determinant)) : QString{ "none" }));
-        cubes->setText(QString::fromStdString("Cube A: × " + FormatNumber(numbers.cubeA) + "\nCube B: × " + FormatNumber(numbers.cubeB)));
+        const QSignalBlocker blocker{ hypothesis };
+        hypothesis->setChecked(lesson.HypothesisHolds());
+    }
+
+    void ControlPanel::ShowNumbers(const lesson::Lesson& lesson, const std::vector<float>& shown)
+    {
+        Clear(*numbers);
+        for (const auto& readOut : lesson.ReadOuts(shown))
+        {
+            auto* label = new QLabel{ QString::fromStdString(readOut.text), this };
+            label->setWordWrap(true);
+            if (readOut.strong)
+                Scale(*label, 1.4, true);
+            numbers->addWidget(label);
+        }
     }
 }
