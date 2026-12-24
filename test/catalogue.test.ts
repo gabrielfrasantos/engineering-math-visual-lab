@@ -15,7 +15,7 @@ describe("the catalogue", () =>
 {
     it("keeps the recommended order and the names that saved progress uses", () =>
     {
-        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "determinant"]);
+        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "corollary", "determinant"]);
         expect(new Set(MakeLessons(5).map((lesson) => lesson.text.track + lesson.text.place)).size).toBe(names.length);
     });
 });
@@ -23,7 +23,7 @@ describe("the catalogue", () =>
 describe("a record of the desktop version", () =>
 {
     // The fingerprints that the desktop version wrote for seed 2. A change here restarts the lessons of every learner.
-    it.each([[0, 243830442, 1684141253], [1, 1733863909, 1026608159], [3, 3455378178, 627255806]])("still fits lesson %i", (index, prediction, check) =>
+    it.each([[0, 243830442, 1684141253], [1, 1733863909, 1026608159], [4, 3455378178, 627255806]])("still fits lesson %i", (index, prediction, check) =>
     {
         const lesson = Lesson(index);
         lesson.Repeat(2);

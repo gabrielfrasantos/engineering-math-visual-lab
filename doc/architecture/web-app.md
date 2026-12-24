@@ -34,10 +34,12 @@ graph TD
     Catalogue --> Implication[src/implication]
     Catalogue --> Quantifier[src/quantifier]
     Catalogue --> Axioms[src/axioms]
+    Catalogue --> Corollary[src/corollary]
     Catalogue --> Determinant[src/determinant]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
     Axioms --> Shapes
+    Corollary --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
     Determinant --> Lesson
 ```

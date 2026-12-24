@@ -2,8 +2,9 @@ import { DrawNumbers, fixedNumbers, Pick } from "../lesson/Draw";
 import { FormatNumber } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
+import { Add, Scale } from "../shapes/Arrows";
 import { InWords } from "../shapes/Place";
-import { Add, EndOn, type Plane, Scale } from "./Plane";
+import { EndOn, type Plane } from "./Plane";
 
 interface Numbers
 {

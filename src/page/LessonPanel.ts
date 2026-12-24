@@ -2,7 +2,7 @@ import type { Lesson } from "../lesson/Lesson";
 import type { Paragraph } from "../lesson/LessonText";
 import type { Question } from "../lesson/Question";
 import type { Step } from "../lesson/Runner";
-import { Find, Make } from "./Elements";
+import { Find, KeepProducts, Make } from "./Elements";
 
 export const stepNames: Record<Step, { title: string; primary: string }> = {
     claim: { title: "Step 1 of 7: Claim", primary: "Predict" },
@@ -36,7 +36,8 @@ const pauseMilliseconds = 450;
 
 function MakeParagraph({ style, text }: Paragraph): HTMLElement
 {
-    return style === "heading" ? Make("h3", { textContent: text }) : Make("p", { textContent: text, className: style });
+    const textContent = KeepProducts(text);
+    return style === "heading" ? Make("h3", { textContent }) : Make("p", { textContent, className: style });
 }
 
 // The text of the step, its answers and the buttons that lead on.
@@ -108,7 +109,7 @@ export class LessonPanel
     private ShowAnswers(question: Question | undefined): void
     {
         this.answers.hidden = question === undefined;
-        const rows = question?.answers.map((answer, i) => Make("label", {}, Make("input", { type: "radio", name: "answer", id: `answer${i}`, value: String(i) }), Make("span", { textContent: answer.text })));
+        const rows = question?.answers.map((answer, i) => Make("label", {}, Make("input", { type: "radio", name: "answer", id: `answer${i}`, value: String(i) }), Make("span", { textContent: KeepProducts(answer.text) })));
         this.answers.replaceChildren(this.answers.firstElementChild!, ...(rows ?? []));
     }
 

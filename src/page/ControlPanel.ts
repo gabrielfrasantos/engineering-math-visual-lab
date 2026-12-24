@@ -1,6 +1,6 @@
 import { FormatNumber } from "../lesson/Format";
 import type { ControlGroup, Lesson } from "../lesson/Lesson";
-import { Find, Make, MakeButton } from "./Elements";
+import { Find, KeepProducts, Make, MakeButton } from "./Elements";
 
 // One slider with a button on each side, for one value of a lesson.
 class Slider
@@ -150,7 +150,7 @@ export class ControlPanel
 
     ShowNumbers(lesson: Lesson, shown: readonly number[]): void
     {
-        this.numbers.replaceChildren(...lesson.ReadOuts(shown).map(({ text, strong }) => Make("li", { textContent: text, className: strong ? "strong" : "" })));
+        this.numbers.replaceChildren(...lesson.ReadOuts(shown).map(({ text, strong }) => Make("li", { textContent: KeepProducts(text), className: strong ? "strong" : "" })));
     }
 
     private MakeSliders(group: ControlGroup, first: number): { elements: HTMLElement[]; show: ShowGroup }

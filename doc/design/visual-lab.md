@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Four lessons in full
+### Part E — Five lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -237,6 +237,23 @@ point in 18 000 is outside, so random points do not find the counterexample in p
 
 The last two checks use sets that contain the origin and are not vector spaces. They stop the wrong shortcut "it contains
 the origin, so it is a vector space".
+
+**F4 Theorem to corollary:** two arrows u and v from the origin, and their sum. The three make a triangle.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** If every axis counts as positive, (u · v)² is never more than (u · u)(v · v). Then also, no side of a triangle is longer than the other two together." |
+| Predict | "u has length 0.9 and v has length 0.6. v can turn to any direction. How long is u + v?" *Always 1.5. Always 1.082. Each length from 0 to 1.5, as v turns. Each length from 0.3 to 1.5, as v turns.* |
+| Verdict | "Wrong. You let v cancel u. v is too short for that. v adds the most when it points the same way as u: 0.9 + 0.6 = 1.5. It takes away the most when it points the opposite way: 0.9 − 0.6 = 0.3." *(for "from 0")* |
+| Test    | What a theorem and a corollary are, then: "Move v until u + v is exactly as long as u and v together." The surface of a ball around the tip of u shows every place where u + v can end. |
+| Break   | "Switch 'every axis counts as positive' off. Read the numbers." z now counts as negative. The theorem fails, and one side is longer than the other two together. The app says that the picture still shows ordinary lengths. |
+| Prove   | Seven lines. The first one names the hypothesis: "w · w is 0 or more for every arrow w. Why: Every axis counts as positive." Line 4 is the theorem. Lines 5 to 7 are the corollary, and line 5 uses the theorem. |
+| Keep    | "A corollary follows from a theorem in a few steps. Its proof uses the theorem, so its promise needs the same hypothesis." |
+| Check   | One of three: whether a reported dot product fits two lengths, what an error in the theorem or in the corollary says about the other one, or the triangle rule when z counts as negative. |
+
+Each check has two forms with different right answers, so a review cannot be answered from memory of the form.
+A broken hypothesis does not make every triangle fail. The third check stops the wrong step from "not promised" to "false".
+When z counts as negative, an arrow can have a square below 0. The app then says that the arrow has no length.
 
 ### Part F — The scene
 

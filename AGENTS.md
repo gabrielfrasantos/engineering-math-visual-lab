@@ -115,7 +115,7 @@ Scope: host tools that people install and run, GUI or console.
 - TypeScript, no framework. The *Style* rules apply to TypeScript too: Allman, 4 spaces, PascalCase functions and methods.
   The C++ rules (*Memory*, virtual destructors, optimisation, CMake, `.clang-format`) have no object here.
 - `src/lesson/`: the lesson contract, the step machine and the scene description. `src/<lesson>/`: one lesson each.
-  `src/shapes/`: the ball, the box and the point that several lessons share.
+  `src/shapes/`: the ball, the box, the point and the sums of arrows that several lessons share.
   `src/catalogue/`: every lesson, in the recommended order. Its tests check the contract of each lesson.
   `src/progress/`: the record of the learner and its text form.
   `src/page/`: the elements, the 3D renderer and the storage. Only this part uses the browser.

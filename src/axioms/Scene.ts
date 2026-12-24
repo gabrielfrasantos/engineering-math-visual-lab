@@ -1,5 +1,6 @@
 import { labelGap, type Look, MarkCounterexample, origin, type Scene, StartScene, type Vector3, type View } from "../lesson/Scene";
-import { Add, EndOn, HeightAt, IsOn, type Plane, Scale } from "./Plane";
+import { Add, Scale } from "../shapes/Arrows";
+import { EndOn, HeightAt, IsOn, type Plane } from "./Plane";
 
 export const startView: View = { azimuth: 0.95, elevation: 0.42, distance: 6.4, target: { x: 0, y: 0, z: 0.5 } };
 

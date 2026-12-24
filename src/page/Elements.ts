@@ -17,3 +17,9 @@ export function MakeButton(text: string, press: () => void): HTMLButtonElement
 {
     return Make("button", { type: "button", textContent: text, onclick: press });
 }
+
+// A product, such as u · v, does not break at the end of a line.
+export function KeepProducts(text: string): string
+{
+    return text.replaceAll(" · ", "\u00a0·\u00a0");
+}

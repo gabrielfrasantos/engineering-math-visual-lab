@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { AxiomsLesson } from "../src/axioms/AxiomsLesson";
-import { Add, EndOn, HeightAt, IsOn, Miss, Scale } from "../src/axioms/Plane";
+import { EndOn, HeightAt, IsOn, Miss } from "../src/axioms/Plane";
 import { PoseCheck, PosePrediction } from "../src/axioms/Questions";
 import { Verdict } from "../src/lesson/Question";
 import type { Vector3 } from "../src/lesson/Scene";
+import { Add, Scale } from "../src/shapes/Arrows";
 import { AdvanceTo, Labels, Numbers, Panel, Put, Seeds } from "./Helpers";
 
 const steps = [-1, -0.7, -0.2, 0, 0.3, 1];

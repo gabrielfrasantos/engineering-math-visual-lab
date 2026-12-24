@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const recordKey = "engineering-math-visual-lab-progress";
-const titles = ["If … then", "Every and some", "Axioms and definitions", "Determinant"];
+const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Determinant"];
 const errors: string[] = [];
 
 test.beforeEach(async ({ page }) =>
@@ -62,6 +62,12 @@ for (const title of titles)
         await page.click("#closeLessons");
         await expect(page.locator("#lessons")).toBeHidden();
     });
+
+test("a product stays on one line", async ({ page }) =>
+{
+    await OpenLesson(page, "Theorem to corollary");
+    expect(await page.locator("#paragraphs").evaluate((element) => element.textContent)).toContain("(u\u00a0·\u00a0v)²");
+});
 
 test("the learner breaks the claim and reads the proof", async ({ page }) =>
 {
