@@ -40,6 +40,7 @@ export class LessonPage
         const progress = new ProgressDialog(session, (lesson) => this.Open(lesson));
         Find("#openLessons").addEventListener("click", () => this.OpenLessonList());
         Find("#openProgress").addEventListener("click", () => progress.Open());
+        Find("#closeLessons").addEventListener("click", () => this.lessonDialog.close());
         Find("#resetView").addEventListener("click", () => this.stage?.ResetView());
         Find("button", this.notice).addEventListener("click", () =>
         {

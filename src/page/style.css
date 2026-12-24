@@ -118,7 +118,6 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2:focus { outline: none; }
 dialog h2 { margin: 0 0 .8rem; font: 500 1.6rem/1.15 var(--display); }
 dialog h3 { margin: 1.1rem 0 .3rem; font-size: 1rem; }
-dialog form { margin-top: 1.1rem; text-align: right; }
 dialog textarea { width: 100%; height: 9rem; padding: .6rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sheet); font: 400 16px/1.4 var(--mono); white-space: pre; }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
 #lessonList button { display: flex; justify-content: space-between; gap: 1rem; width: 100%; margin-bottom: .4rem; text-align: left; }

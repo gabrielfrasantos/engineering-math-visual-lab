@@ -59,6 +59,8 @@ for (const title of titles)
         }
         await page.click("#openLessons");
         await expect(page.locator("#lessonList button", { hasText: title })).toContainText("complete");
+        await page.click("#closeLessons");
+        await expect(page.locator("#lessons")).toBeHidden();
     });
 
 test("the learner breaks the claim and reads the proof", async ({ page }) =>
