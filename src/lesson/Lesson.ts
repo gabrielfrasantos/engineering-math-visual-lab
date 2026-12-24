@@ -323,7 +323,7 @@ export abstract class Lesson
     private ProofParagraphs(): Paragraph[]
     {
         const lines = this.text.proof.flatMap((line, i): Paragraph[] =>
-            [{ style: "body", text: `${i + 1}. ${line.text}` }, { style: "note", text: "Why: " + line.reason }]);
+            [...(line.heading === undefined ? [] : [{ style: "heading" as const, text: line.heading }]), { style: "body", text: `${i + 1}. ${line.text}` }, { style: "note", text: "Why: " + line.reason }]);
         return [{ style: "heading", text: "Sketch of the proof" }, ...lines, { style: "note", text: this.text.proofGap }];
     }
 

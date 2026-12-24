@@ -5,7 +5,7 @@ import { Opposite, Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
 import { Add, Scale } from "../shapes/Arrows";
 import { InWords } from "../shapes/Place";
-import { EndOn, HeightAt, type Plane } from "./Plane";
+import { EndOn, HeightAt, type Plane } from "../shapes/Plane";
 
 interface Numbers
 {

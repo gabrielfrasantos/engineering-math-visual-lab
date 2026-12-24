@@ -1,12 +1,12 @@
 import { labelGap, type Look, MarkCounterexample, origin, type Scene, StartScene, type Vector3, type View } from "../lesson/Scene";
 import { Add, Scale } from "../shapes/Arrows";
-import { EndOn, HeightAt, IsOn, type Plane } from "./Plane";
+import { EndOn, HeightAt, IsOn, type Plane } from "../shapes/Plane";
+import { AddPlane } from "../shapes/Scene";
 
 export const startView: View = { azimuth: 0.95, elevation: 0.42, distance: 6.4, target: { x: 0, y: 0, z: 0.5 } };
 
 // Every sum and every multiple ends above the drawn piece of the plane.
 const drawnEdge = 2;
-const halfThickness = 0.005;
 
 export interface Arrows
 {
@@ -23,17 +23,6 @@ export function ToArrows(values: readonly number[]): Arrows
     const plane = { climbX, climbY, atOrigin };
     const [u, v] = [EndOn(plane, ux, uy), EndOn(plane, vx, vy)];
     return { plane, u, v, sum: Add(u, v), multiple: Scale(c, u) };
-}
-
-function AddPlane(scene: Scene, plane: Plane): void
-{
-    const corners = Array.from({ length: 8 }, (_, i) =>
-    {
-        const corner = EndOn(plane, i & 1 ? drawnEdge : -drawnEdge, i & 2 ? drawnEdge : -drawnEdge);
-        return { ...corner, z: corner.z + (i & 4 ? halfThickness : -halfThickness) };
-    });
-    scene.blocks.push({ corners, look: "plane", filled: true });
-    scene.labels.push({ text: "plane", at: { ...corners[7]!, z: corners[7]!.z + 2 * labelGap } });
 }
 
 function AddArrow(scene: Scene, name: string, to: Vector3, radius: number, look: Look, gap = 2 * labelGap): void
@@ -54,7 +43,7 @@ export function BuildScene(arrows: Arrows, showResult: boolean, showPlane = true
     const { plane, u, v, sum, multiple } = arrows;
     const scene = StartScene();
     if (showPlane)
-        AddPlane(scene, plane);
+        AddPlane(scene, plane, drawnEdge);
     AddArrow(scene, "u", u, 0.018, "input");
     AddArrow(scene, "v", v, 0.018, "input");
     if (!showResult)

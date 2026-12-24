@@ -1,5 +1,8 @@
 import { BoxCorners, labelGap, markerRadius, origin, type Scene, type Vector3 } from "../lesson/Scene";
 import { wall } from "./Place";
+import { EndOn, type Plane } from "./Plane";
+
+const halfThickness = 0.005;
 
 export function AddBox(scene: Scene): void
 {
@@ -25,4 +28,16 @@ export function AddPoint(scene: Scene, at: Vector3, text: string): void
 {
     scene.spheres.push({ centre: at, radius: markerRadius, look: "point" });
     scene.labels.push({ text, at, beside: true });
+}
+
+// The piece of the plane where x and y lie from −edge to edge.
+export function AddPlane(scene: Scene, plane: Plane, edge: number): void
+{
+    const corners = Array.from({ length: 8 }, (_, i) =>
+    {
+        const corner = EndOn(plane, i & 1 ? edge : -edge, i & 2 ? edge : -edge);
+        return { ...corner, z: corner.z + (i & 4 ? halfThickness : -halfThickness) };
+    });
+    scene.blocks.push({ corners, look: "plane", filled: true });
+    scene.labels.push({ text: "plane", at: { ...corners[7]!, z: corners[7]!.z + 2 * labelGap } });
 }

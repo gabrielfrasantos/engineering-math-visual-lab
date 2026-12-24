@@ -10,6 +10,8 @@ export interface Claim
 
 export interface ProofLine
 {
+    // Opens a new proof of the same claim.
+    heading?: string;
     text: string;
     reason: string;
 }

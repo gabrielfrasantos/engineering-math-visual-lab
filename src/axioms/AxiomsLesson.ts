@@ -4,7 +4,7 @@ import type { Paragraph } from "../lesson/LessonText";
 import type { PosedQuestion } from "../lesson/Question";
 import type { Scene, Vector3, View } from "../lesson/Scene";
 import { InWords } from "../shapes/Place";
-import { HeightAt, IsOn, Miss, type Plane } from "./Plane";
+import { HeightAt, IsOn, Miss, type Plane } from "../shapes/Plane";
 import { PoseCheck, PosePrediction, startValues } from "./Questions";
 import { BuildScene, startView, ToArrows } from "./Scene";
 import { text } from "./Text";

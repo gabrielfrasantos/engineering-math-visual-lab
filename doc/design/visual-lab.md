@@ -111,7 +111,7 @@ The app starts with two tracks. The *control* and *signals* tracks follow, and u
 | F2 Every and some         | Proposition          | Every point of the box is in the ball                                                | The ball reaches the box corners     | One corner outside the ball: a counterexample           |
 | F3 Axioms and definitions | Proposition          | A plane through the origin is a vector space of its own                              | The plane contains the origin        | Two arrows on the plane whose sum leaves the plane      |
 | F4 Theorem to corollary   | Theorem, corollary   | (u·v)² ≤ (u·u)(v·v), so one side of a triangle is never longer than the other two    | Every axis counts as positive        | One axis counts as negative, and the inequality fails   |
-| F5 Three ways to prove    | Lemma                | If two different recipes reach the same point, a recipe that is not all zero reaches zero | The two recipes are different    | The closed loop shrinks to nothing                      |
+| F5 Three ways to prove    | Lemma                | If two different recipes reach the same point, a recipe that is not all zero reaches the origin | Two different recipes reach the same point | One arrow leaves the plane of the others, and the loop stays open |
 
 F1 also shows three neighbours of the claim: the converse, the inverse and the contrapositive. Only the
 contrapositive is always equivalent to the claim. F1 hides the point while a question is open, because the place of the
@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Five lessons in full
+### Part E — Six lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -255,6 +255,26 @@ A broken hypothesis does not make every triangle fail. The third check stops the
 Both arrows then have a z part, and no sign tells the answer. What an error in a proof means has one answer for all numbers,
 so no check asks it.
 When z counts as negative, an arrow can have a square below 0. The app then says that the arrow has no length.
+
+**F5 Three ways to prove:** three arrows u, v and w from the origin. A recipe says how many times to go along each. Two routes
+show two recipes for one point, and a loop shows their difference.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Lemma.** If two different recipes reach the same point, a recipe that is not all zero reaches the origin." |
+| Predict | "The recipes (1, 0, 1) and (2, 1, 0) reach the same point. This point is not the origin. The recipe (0, 0, 0) reaches the origin. Which other recipe must reach it too?" *(3, 1, 1). (1, 1, −1). No other recipe. Nobody can tell without the numbers of u, v and w.* |
+| Verdict | "Wrong. You added the recipes. The sum goes twice as far as the point. Go to the point with (2, 1, 0) and back with (1, 0, 1). You are at the origin again. Together, this is (2, 1, 0) − (1, 0, 1) = (1, 1, −1)." *(for "(3, 1, 1)")* |
+| Test    | What each of the three ways supposes and what it reaches, then: "Change the first recipe until the second one is (0, 0, 0)." The first recipe is then the loop, walked the other way. |
+| Break   | "Switch 'two different recipes reach the same point' off. Look at the loop." w leaves the plane of u and v. The loop stays open, and only (0, 0, 0) reaches the origin. |
+| Prove   | The same lemma three times: directly, by contrapositive and by contradiction. The first and the third line name the hypothesis: "Two different recipes reach the same point." |
+| Keep    | "A direct proof supposes the 'if' part. The contrapositive supposes that the 'then' part is false. Contradiction supposes both and reaches something impossible. All three prove the same claim." |
+| Check   | One of three: which claim a proof proves, and in which way; whether a recipe for a point and a recipe for twice that point prove the "then" part; or what follows when only (0, 0, 0) reaches the origin. |
+
+Two equal recipes are no failing case by themselves: the arrows can still have a recipe that is not all zero and reaches the origin.
+The break step therefore lifts w. The lemma has a true converse, and the lesson says so: a proof of the converse is still no proof of
+the claim. The check that asks this numbers its statements, and the numbers of the supposed and the reached statement decide.
+In the two other checks, a recipe that is not doubled has the same kind of numbers, and most of the time the same signs. The learner must
+double the first recipe and compare.
 
 ### Part F — The scene
 

@@ -74,7 +74,8 @@ main:is([data-step=predict], [data-step=check]) #scene { order: -2; }
 #paragraphs .task, #paragraphs .verdict { font-weight: 600; }
 #paragraphs .verdict { padding: .6rem .8rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sheet); }
 #paragraphs .formula { padding: .5rem .8rem; background: var(--sheet); font: 500 1rem/1.6 var(--mono); white-space: pre-wrap; }
-#paragraphs .note { color: var(--ink-2); font-size: .97rem; white-space: pre-line; }
+#paragraphs .note { color: var(--ink-2); font-size: .97rem; }
+#paragraphs :is(.body, .note) { white-space: pre-line; }
 #paragraphs a { color: var(--focus); }
 #paragraphs summary { min-height: 44px; padding-block: .6rem; font-weight: 600; cursor: pointer; }
 pre { margin: 0; padding: .8rem; overflow-x: auto; background: var(--sheet); border: 1px solid var(--rule); font: 400 .85rem/1.55 var(--mono); }

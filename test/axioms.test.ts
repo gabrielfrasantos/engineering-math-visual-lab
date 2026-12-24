@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { AxiomsLesson } from "../src/axioms/AxiomsLesson";
-import { EndOn, HeightAt, IsOn, Miss } from "../src/axioms/Plane";
+import { EndOn, HeightAt, IsOn, Miss } from "../src/shapes/Plane";
 import { PoseCheck, PosePrediction } from "../src/axioms/Questions";
 import { type PosedQuestion, Verdict } from "../src/lesson/Question";
 import { FormatNumber } from "../src/lesson/Format";
