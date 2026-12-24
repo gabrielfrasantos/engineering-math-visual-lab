@@ -1,8 +1,4 @@
-.cache
-.vs/
-.vscode/.cortex-debug*
-build/
-out/
-megalinter-reports/
-install/
-*.pdf
+node_modules/
+dist/
+test-results/
+playwright-report/

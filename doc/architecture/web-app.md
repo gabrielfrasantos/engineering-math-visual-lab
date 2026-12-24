@@ -1,0 +1,61 @@
+---
+title: "Engineering Math Visual Lab Architecture"
+type: architecture
+status: approved
+version: 1.0.0
+component: "tool-visual-lab"
+date: 2026-12-24
+---
+
+# Engineering Math Visual Lab Architecture
+
+The [design document](../design/visual-lab.md) describes the behaviour. This document names the parts and the technology.
+
+## Decision: a web page replaces the desktop app
+
+The first three lessons ran in a desktop app with Qt and C++. A static web page replaces it.
+
+| Need                                | Desktop app                                     | Web page                               |
+|-------------------------------------|-------------------------------------------------|----------------------------------------|
+| Use it on every device              | One installer per system, no phone              | One address                            |
+| 3D                                  | Software drawing without a depth buffer         | Graphics hardware with a depth buffer  |
+| Updates                             | Installer, digest check, restart                | The next visit                         |
+| Run the toolbox algorithms directly | Yes                                             | No: the page has its own mathematics   |
+
+Commit `295b526` holds the last desktop version. This repository does not maintain it.
+
+## Parts
+
+```mermaid
+graph TD
+    Page[src/page: elements, 3D renderer, storage] --> Catalogue[src/catalogue]
+    Page --> Progress[src/progress]
+    Progress --> Lesson
+    Catalogue --> Implication[src/implication]
+    Catalogue --> Quantifier[src/quantifier]
+    Catalogue --> Determinant[src/determinant]
+    Implication --> Shapes[src/shapes]
+    Quantifier --> Shapes
+    Shapes --> Lesson[src/lesson: contract, step machine, scene description]
+    Determinant --> Lesson
+```
+
+`src/page` is the only part that uses the browser or Three.js. The compiler enforces this: the other parts compile
+without the browser types.
+
+## Technology
+
+| Technology       | Use                                                                    |
+|------------------|------------------------------------------------------------------------|
+| TypeScript       | All code, with strict checks                                           |
+| Three.js         | 3D drawing                                                             |
+| Vite             | Build and development server                                           |
+| Vitest           | Tests of the lessons and the progress, without a browser               |
+| Playwright       | Tests of the built page in a browser, with a phone and a computer size |
+
+The page uses no framework. It has one screen, and each step replaces its content.
+
+## Deployment
+
+The build gives static files. Cloudflare serves them. No server code runs, and no data leaves the browser.
+The page loads its fonts from its own address.

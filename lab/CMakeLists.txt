@@ -1,8 +1,0 @@
-add_subdirectory(lesson)
-add_subdirectory(shapes)
-add_subdirectory(determinant)
-add_subdirectory(implication)
-add_subdirectory(quantifier)
-add_subdirectory(catalogue)
-add_subdirectory(progress)
-add_subdirectory(app)

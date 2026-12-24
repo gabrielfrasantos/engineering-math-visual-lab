@@ -2,7 +2,7 @@
 title: "Engineering Math Visual Lab Design"
 type: design
 status: approved
-version: 0.5.0
+version: 1.0.0
 component: "tool-visual-lab"
 date: 2026-12-24
 ---
@@ -12,11 +12,12 @@ date: 2026-12-24
 | Title     | Engineering Math Visual Lab Design |
 | Type      | design                             |
 | Status    | approved                           |
-| Version   | 0.5.0                              |
+| Version   | 1.0.0                              |
 | Component | tool-visual-lab                    |
 | Date      | 2026-12-24                         |
 
 > **Implementation-blind document**: it describes behaviour, structure and responsibilities, not code.
+> The [architecture document](../architecture/web-app.md) names the technology and the deployment.
 
 ---
 
@@ -27,12 +28,12 @@ date: 2026-12-24
 - Teaching one mathematical claim per lesson, with a 3D scene that the learner controls
 - Teaching what a claim is: axiom, definition, proposition, lemma, theorem, corollary and proof
 - Making the learner commit to a prediction before the controls unlock
-- Judging each prediction in plain words, with numbers that the toolbox algorithms compute
+- Judging each prediction in plain words, with numbers that the app computes
 - Letting the learner break one hypothesis and see what the claim no longer guarantees
 - Bringing wrong predictions back later with new numbers
 - Closing each track with one problem that needs every lesson of the track
-- Keeping the learner's progress on the learner's own machine
-- Shipping as an installer for Windows and for Debian-based Linux
+- Keeping the learner's progress in the learner's own browser
+- Running as a web page on a phone, a tablet and a computer, without an installation
 
 ---
 
@@ -48,7 +49,7 @@ mathematics and logic is weak.
 | School algebra and the idea of a graph   | Every symbol, at its first use                         |
 | Points and directions in a room          | Vectors, matrices and what they do to space            |
 | Ordinary "if … then" sentences           | What "if … then" does and does not promise             |
-| No programming                           | The library calls, in a panel that starts closed       |
+| No programming                           | The embedded code, in a panel that starts closed       |
 
 ### Part B — The lesson
 
@@ -100,7 +101,7 @@ All lessons are open. The app still gives a recommended order and says when the 
 
 ### Part D — The curriculum
 
-The app installs with two tracks. The *control* and *signals* tracks follow, and use the same lesson contract.
+The app starts with two tracks. The *control* and *signals* tracks follow, and use the same lesson contract.
 
 **Track 1 — Foundations.** How mathematical statements work.
 
@@ -159,7 +160,8 @@ true vector from known poses. Each step needs one lesson:
 | Separate the turn of the sensor from its stretch         | M8     |
 | Choose the pose set that amplifies noise least           | M9     |
 
-**Algorithms behind the lessons:**
+**Algorithm pages behind the lessons:** the app computes its own numbers. These pages give the full theory, and their
+library gives the embedded code.
 
 | Need                                         | Algorithm pages                                                                                                                       |
 |----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
@@ -236,25 +238,50 @@ The scene uses one visual language in every lesson:
 - A whole number jumps to its new value, because it has no way between.
 - An animation between two maps shows the change of the numbers. The app says that the path is not part of the claim.
 - A step that switches the hypothesis on again changes the scene at once. A move would show the broken state under the hypothesis.
-- A setting turns animations off. The scene then jumps to the end state.
-- Each scene has a named start view, and one key returns to it.
+- The app obeys the reduced-motion setting of the device. The scene then jumps to the end state.
+- Each scene has a start view, and one button returns to it.
+- The buttons of a new step wait for half a second, so a double tap never skips a verdict.
+- The scene has a light and a dark look. It follows the setting of the device.
+- A device that cannot draw 3D still runs the lesson. The app says that the scene is missing.
 
-The window has one fixed layout:
+The page has two layouts. A wide screen shows three columns:
 
 ```text
++------------------------------------------------------------------------------+
+| Engineering Math Visual Lab                              [Lessons] [Progress]|
 +----------------------+------------------------------------+------------------+
-| Lessons              |                                    | Controls         |
-|  Foundations   3/5   |                                    |  (locked until   |
-|  Matrices      0/9   |             3D scene               |   the prediction)|
-|  Reviews due   2     |                                    |                  |
-|----------------------|                                    | Hypotheses       |
-| Step 2 of 7: Predict |                                    |  [x] linear      |
-| Claim and question   |                                    |                  |
-| ( ) Answer A         |                                    | Live numbers     |
-| ( ) Answer B         |                                    |  determinant 1.0 |
-| [ Commit ]           |                                    | > Show the code  |
+| Matrices 3           |                                    | Controls         |
+| Determinant          |                                    |  (locked until   |
+| Step 2 of 7: Predict |             3D scene               |   the prediction)|
+|                      |                                    |                  |
+| Claim and question   |                                    | Hypotheses       |
+| ( ) Answer A         |                                    |  [x] linear      |
+| ( ) Answer B         |                                    |                  |
+| [ Commit ]           |                                    | Live numbers     |
 +----------------------+------------------------------------+------------------+
 ```
+
+A narrow screen shows one column. The scene stays at the top while the learner scrolls:
+
+```text
++----------------------+
+| Lab     [Lessons] [P]|
++----------------------+
+|       3D scene       |  stays in place
++----------------------+
+| Step 2 of 7: Predict |
+| Claim and question   |  scrolls
+| ( ) Answer A         |
+| Controls             |
+| Live numbers         |
++----------------------+
+| [ Commit ]           |  stays in place
++----------------------+
+```
+
+- A finger on the scene turns it. A finger on the text scrolls the page.
+- Every control works with touch, mouse and keyboard, and is large enough for a finger.
+- A matrix shows its nine numbers. The learner picks one, and one slider changes it.
 
 ### Part G — The verdict
 
@@ -285,31 +312,30 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 
 ### Part I — Progress
 
-- The app stores progress after each step and each committed answer, so a crash loses no answer.
-- The next start opens the last open lesson at the last step reached. The controls return to the numbers of that step.
+- The app stores progress after each step and each committed answer, so a closed page loses no answer.
+- The next visit opens the last open lesson at the last step reached. The controls return to the numbers of that step.
 - The record holds a fingerprint of each question and its numbers. If an update changes a question, the lesson starts again and keeps
   its completion. The app never judges an old answer against a new question.
-- The app stores the record once at start-up, so it reports a folder that it cannot write before the learner answers.
-- A save replaces the old record only after the new record is complete.
-- The app sets an unreadable record aside, starts with empty progress and tells the learner where the old record is.
-- An older app version does not change a record from a newer version. It says so and runs without saving.
-- A second copy of the app shows the progress, says that it does not save, and does not save.
-- If a save fails, the app says so, keeps the progress in memory and tries again at the next step and at the end.
-  If the last save also fails, the app asks before it closes.
-- A lock that a crash left behind never stops the app from saving.
+- Progress belongs to one browser on one device. The learner moves it with an export and an import.
+- The app asks the browser to keep the record. A browser can still delete it, so the app offers the export.
+- The app sets an unreadable record aside, starts with empty progress and lets the learner copy the old record.
+  A second unreadable record does not replace the first.
+- An older version of the page does not change a record from a newer version. It says so and runs without saving.
+- Two open pages share one record. When one page saves a new step or answer, the other page takes it over.
+- If a save fails, the app says so, keeps the progress in memory and tries again at the next step.
 - The record is plain text. Its last line counts the lines, so the app detects a record that is cut short.
-- The learner can export, import and erase all progress. An import and an erase ask first. An import of a file that
+  The app also imports a record of the earlier desktop app.
+- The learner can export, import and erase all progress. An import and an erase ask first. An import that
   the app cannot read changes nothing. An export also works when the app cannot save.
 - The app sends no progress, usage or personal data anywhere.
 
 ### Part J — Start-up, faults and updates
 
-- The app opens its log before anything else, and logs each start-up step.
-- A crash leaves a fatal log entry, and a crash dump on Windows. A menu item opens the log folder.
-- The safe-start option ignores the saved window layout and progress, and does not erase them.
-- A test option closes the app after its first frame. The install test uses it.
-- The app checks for a new release at start-up. An option turns the check off. The app works fully without a network.
-- The app installs an update only after the learner agrees and the download passes its integrity check.
+- The text of the lesson appears before the 3D scene. A slow connection never leaves an empty page.
+- If the page fails to start, it says so in plain words.
+- If the browser takes the 3D scene away, the app draws it again when the browser returns it.
+- A new version reaches the learner with the next visit. There is no installation and no update question.
+- After the first load, a lesson needs no network.
 
 ---
 
@@ -319,21 +345,19 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 
 | Interface          | Purpose                                           | Contract                                                                                      |
 |--------------------|---------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| Lesson window      | Runs one lesson at a time                         | Controls stay locked until the learner commits. The camera is never locked.                   |
+| Lesson page        | Runs one lesson at a time                         | Controls stay locked until the learner commits. The camera is never locked.                   |
 | Review session     | Asks the claims that are due                      | Oldest due date first. The learner can stop after any answer.                                 |
-| Progress export    | Moves progress to another machine                 | An import replaces all progress, and asks first.                                              |
-| Safe-start option  | Starts without saved state                        | Does not change the saved state.                                                              |
+| Progress export    | Moves progress to another browser                 | An import replaces all progress, and asks first.                                              |
 | Lesson contract    | Lets a new lesson or track join the app           | A lesson that lacks one item of the *Data Model* does not pass its tests.                     |
 
 ### Required
 
 | Interface            | Purpose                                         | Contract                                                                                        |
 |----------------------|-------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| Toolbox algorithms   | Compute every number on the screen              | They report when they do not reach a result. The app then shows no verdict.                              |
-| 3D stage             | Draws the scene and handles the camera          | It draws solids, lines, labels and axes. It has no depth buffer.                                |
-| Form and window      | Draw the controls and the pages                 | They keep values and appearance apart, so lessons are testable without a display.               |
-| Update service       | Finds, verifies and starts an installer         | It accepts only a file with a matching digest.                                                  |
-| Algorithm pages      | Give the full theory behind a lesson            | The app opens them in the browser. A lesson never copies them.                                  |
+| 3D renderer          | Draws the scene and handles the camera          | It draws solids, lines and points with correct depth. It can be missing.                        |
+| Page                 | Draws the controls and the text                 | Lessons do not depend on it, so they are testable without a browser.                            |
+| Browser storage      | Keeps the record                                | It can be missing, full or erased. The app then runs without it and says so.                    |
+| Algorithm pages      | Give the full theory behind a lesson            | The app links to them. A lesson never copies them.                                              |
 | System clock         | Decides which reviews are due                   | If the clock moves back, due dates do not change.                                               |
 
 ---
@@ -345,10 +369,10 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 | Lesson          | Identity           | Stable short name, track and place in the track               | Never reused for another lesson                    |
 | Lesson          | Claim              | Kind, hypotheses, conclusion, plain sentence, symbols         | Exactly one claim                                  |
 | Lesson          | Needs              | Earlier lessons that it uses                                  | No cycles                                          |
-| Lesson          | Scene              | Objects, controls, start view                                 | Within the face budget                             |
+| Lesson          | Scene              | Objects, controls, start view                                 | Every meaning has a shape, a label or a word       |
 | Lesson          | Break              | One hypothesis, and a case that fails without it              | The failing case is tested                         |
 | Lesson          | Proof sketch       | Ordered lines, each with its reason                           | The reason is a hypothesis or an earlier result    |
-| Lesson          | Keep               | One sentence, embedded use, algorithm page if one exists, code extract | The build compiles and runs the code extract       |
+| Lesson          | Keep               | One sentence, embedded use, algorithm page if one exists, code extract | The code extract comes from the toolbox            |
 | Question        | Answers            | One right answer and two to four wrong answers                | Each wrong answer names its misconception          |
 | Question        | Numbers            | Ranges, margin and a fixed fallback set                       | The fallback set is outside the margin             |
 | Attempt         | Result             | Lesson, step, seed, chosen answer, verdict, time              | Written at commit                                  |
@@ -390,11 +414,11 @@ One prediction, from question to verdict:
 sequenceDiagram
     participant Learner
     participant Lesson
-    participant Algorithms
+    participant Mathematics
     participant Scene
     participant Progress
-    Lesson->>Algorithms: Compute the answer for drawn numbers
-    Algorithms-->>Lesson: Result, outside the margin
+    Lesson->>Mathematics: Compute the answer for drawn numbers
+    Mathematics-->>Lesson: Result, outside the margin
     Lesson->>Scene: Show the start state, controls locked
     Lesson->>Learner: Ask the question
     Learner->>Lesson: Commit an answer
@@ -414,19 +438,19 @@ sequenceDiagram
 graph LR
     Catalogue[Lesson catalogue] --> Runner[Lesson runner]
     Runner --> Judge[Judge]
-    Judge --> Algorithms[Toolbox algorithms]
-    Runner --> Scene[Scene builder]
-    Scene --> Stage[3D stage]
-    Scene --> Algorithms
+    Judge --> Mathematics[Mathematics]
+    Runner --> Scene[Scene description]
+    Scene --> Mathematics
     Runner --> Progress[Progress and reviews]
     Progress --> Runner
-    Runner --> Window[Window]
-    Stage --> Window
-    Support[Log, crash, update] --> Window
+    Progress --> Storage[Browser storage]
+    Runner --> Page[Page]
+    Scene --> Renderer[3D renderer]
+    Renderer --> Page
 ```
 
-The catalogue, runner, judge, scene builder and progress parts do not depend on the window toolkit. Tests run a
-complete lesson without a display.
+A lesson describes its scene as a list of shapes and labels. The renderer draws that list. The catalogue, runner, judge,
+scene description and progress parts do not depend on the page or the renderer. Tests run a complete lesson without a browser.
 
 ---
 
@@ -434,17 +458,14 @@ complete lesson without a display.
 
 | Constraint             | Value / Description                                                                                                                          |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| Face budget            | At most 8,000 faces per scene. A scene of 8,192 faces took 10 ms to rebuild and draw, offscreen on a development machine.                    |
-| Frame rate             | At least 30 frames per second on a local display. Remote displays have no guarantee.                                                         |
-| Crossing surfaces      | The 3D stage sorts faces by distance. Large crossing planes draw in the wrong order. A scene splits each plane into small tiles and each axis into short pieces.              |
-| Slanted solids         | The 3D stage shades only turned and stretched solids correctly. A scene applies any other map to the points of the solid.                     |
-| Moving surfaces        | The 3D stage cannot change a solid after its creation. A scene rebuilds the solid for each change.                                           |
-| Surface colours        | One solid has one colour. A coloured surface is a set of solids.                                                                             |
+| Frame rate             | At least 30 frames per second on a current phone. The app draws only when something changes, to save the battery.                           |
+| Transparent solids     | Two transparent solids that cross can draw in the wrong order. A scene keeps them apart.                                                      |
 | Repeated eigenvalues   | The two computed values of a repeated pair can differ slightly, or gain a small imaginary part. The margin keeps these cases out of questions. |
-| Precision              | Single precision. Tests compare each answer with an independent double-precision reference.                                                  |
+| Precision              | Double precision. The screen shows three decimals. Tests compare each answer with an independent reference.                                  |
+| Code extract           | The build does not compile the extract. The desktop version compiled and ran the extracts of the first three lessons.                       |
 | Dimensions             | Three at most. A picture cannot show more, and the app says when a claim also holds in higher dimensions.                                    |
-| Formulas               | Text symbols and number grids only, no typeset formulas. The app ships a font that contains every symbol that it uses.                       |
-| Language               | English. The text of a lesson belongs to the lesson. The names of steps and controls belong to the window.                                           |
-| Platforms              | 64-bit Intel and AMD machines with Windows or a Debian-based Linux. Other systems build from source.                                         |
-| Install test           | Each release installs, starts, closes, starts again with saved progress, and uninstalls, on both platforms.                                  |
-| Learner profile        | One learner per system account.                                                                                                              |
+| Formulas               | Text symbols and number grids only, no typeset formulas. The font of the device draws the symbols.                                           |
+| Language               | English. The text of a lesson belongs to the lesson. The names of steps and controls belong to the page.                                             |
+| Platforms              | Current versions of Chrome, Edge, Firefox and Safari, on phones, tablets and computers. The page needs a width of 360 pixels.               |
+| Kept progress          | Safari deletes stored data after seven days of use without a visit to the page. The export is the only protection.                          |
+| Learner profile        | One learner per browser profile.                                                                                                             |

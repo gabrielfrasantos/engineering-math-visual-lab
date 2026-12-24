@@ -110,27 +110,30 @@ Scope: host tools that people install and run, GUI or console.
 
 ## Domain *(repo)*
 
-- A Windows and Linux desktop app: 3D lessons that rebuild an engineer's mathematics. Design: `doc/design/visual-lab.md`.
-- Everything is a host tool: the heap is allowed. Mathematics comes from numerical-toolbox-cpp, 3D and widgets from ui-cpp.
-  A missing algorithm goes into the toolbox, never into this repository.
-- `lab/lesson/`: the lesson contract and the step machine. `lab/<lesson>/`: one lesson each. Both stay free of Qt.
-  `lab/shapes/`: the ball, the box and the point that several lessons share, free of Qt.
-  `lab/catalogue/`: owns every lesson, in the recommended order. Its tests check the contract of each lesson.
-  `lab/progress/`: the record of the learner and its text form, free of Qt.
-  `lab/app/`: the window, the files and `main`, the only code that includes Qt.
-- A lesson computes each answer with a toolbox algorithm. Its text holds no hand-written result.
-- A random draw uses `std::mt19937` and `%`, never a `std::` distribution: distributions differ between platforms.
+- A static web page: 3D lessons that rebuild an engineer's mathematics. Design: `doc/design/visual-lab.md`.
+  Parts and technology: `doc/architecture/web-app.md`.
+- TypeScript, no framework. The *Style* rules apply to TypeScript too: Allman, 4 spaces, PascalCase functions and methods.
+  The C++ rules (*Memory*, virtual destructors, optimisation, CMake, `.clang-format`) have no object here.
+- `src/lesson/`: the lesson contract, the step machine and the scene description. `src/<lesson>/`: one lesson each.
+  `src/shapes/`: the ball, the box and the point that several lessons share.
+  `src/catalogue/`: every lesson, in the recommended order. Its tests check the contract of each lesson.
+  `src/progress/`: the record of the learner and its text form.
+  `src/page/`: the elements, the 3D renderer and the storage. Only this part uses the browser.
+- A lesson computes each answer. Its text holds no hand-written result. Tests check each algorithm against an
+  independent reference.
+- A random draw uses the seeded `Random` and `%`, never `Math.random`: a seed must give the same question forever.
+- The record of the learner keeps its text form. A change that old records do not fit needs a new version number.
 - Learner text follows *The voice* in the design document. Tests check it.
-- Namespaces: `lab::lesson`, `lab::<lesson>`, `lab::shapes`, `lab::progress`, `lab::app`. CMake: `lab_add_library`, `lab_add_test`.
 
 ## Build *(repo)*
 
 ```bash
-cmake --preset host && cmake --build --preset host-Debug
-ctest --preset host
+npm ci
+npm run check && npm test
+npm run build && npm run browser
 ```
 
-Needs `qt6-base-dev` and `libgl1-mesa-dev`. The window tests run with `QT_QPA_PLATFORM=offscreen`.
+`npm run dev` serves the page while you edit it. The browser tests run on the built page.
 
 ## Exceptions *(repo)*
 

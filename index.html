@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Engineering Math Visual Lab</title>
+<meta name="description" content="Interactive 3D lessons that rebuild an engineer's mathematics, from logic and proofs to matrices: predict, test, break, prove.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 9.5V22.5L16 29 4 22.5V9.5Z' fill='%23A3192C'/%3E%3Cpath d='M4 9.5 16 16 28 9.5M16 16V29' stroke='%23fff' stroke-width='1.5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/page/style.css">
+</head>
+<body>
+<header>
+  <h1>Engineering Math Visual Lab</h1>
+  <nav>
+    <button type="button" id="openLessons">Lessons</button>
+    <button type="button" id="openProgress">Progress</button>
+  </nav>
+</header>
+<div id="notice" role="status" hidden><p></p><button type="button">Close</button></div>
+<main id="lab" data-step="claim">
+  <section id="scene" aria-label="3D scene">
+    <canvas tabindex="0" role="application" aria-label="3D scene" aria-describedby="keyHint"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <p id="banner" role="status" hidden></p>
+    <p id="hint">Drag to turn. Pinch or scroll to zoom.</p>
+    <p id="keyHint">Arrow keys turn. + and − zoom. Shift and arrow keys move.</p>
+    <button type="button" id="resetView">Start view</button>
+  </section>
+  <section id="lesson" aria-labelledby="step">
+    <p id="place"></p>
+    <h2 id="step" tabindex="-1">The lab starts …</h2>
+    <div id="paragraphs"><noscript><p class="body">The lab needs JavaScript. Switch it on and load the page again.</p></noscript></div>
+    <fieldset id="answers" hidden><legend>Your answer</legend></fieldset>
+  </section>
+  <section id="controls" aria-label="Controls" hidden>
+    <p id="lock"></p>
+    <div id="groups"></div>
+    <label id="hypothesis"><input type="checkbox" role="switch"><span></span></label>
+    <h3>Live numbers</h3>
+    <ul id="numbers"></ul>
+  </section>
+  <div id="actions" hidden>
+    <button type="button" id="secondary">Show the proof</button>
+    <button type="button" id="primary"></button>
+  </div>
+</main>
+<dialog id="lessons" aria-labelledby="lessonsTitle">
+  <h2 id="lessonsTitle">Lessons</h2>
+  <div id="lessonList"></div>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="progress" aria-labelledby="progressTitle"></dialog>
+<script>
+addEventListener("error", (event) => {
+  if (document.documentElement.dataset.started) return;
+  document.getElementById("step").textContent = "The lab did not start.";
+  document.getElementById("paragraphs").textContent = "Load the page again. If that does not help, update your browser.";
+}, true);
+</script>
+<script type="module" src="/src/page/Main.ts"></script>
+</body>
+</html>

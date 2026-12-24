@@ -13,37 +13,33 @@ break its hypothesis, read the proof and answer one new question.
 | Part | State |
 |---|---|
 | Lessons *If … then* (Foundations 1), *Every and some* (Foundations 2) and *Determinant* (Matrices 3), lesson list | Work |
+| Saved progress in the browser, with export, import and erase | Works |
 | The other 11 lessons, the two final problems, reviews | Not started |
-| Saved progress, with export, import and erase | Works |
-| Installers, updates, own font | Not started |
+| Public address | Not deployed |
 
 The [design document](doc/design/visual-lab.md) describes the complete app.
+The [architecture document](doc/architecture/web-app.md) names the parts and the technology.
 
-## Build and run
+## Run
 
-You need CMake 3.24, Ninja, a C++20 compiler and Qt 6. On Ubuntu:
+You need Node.js 22 or later.
 
 ```bash
-sudo apt-get install -y ninja-build qt6-base-dev libgl1-mesa-dev
+npm ci
 ```
 
 ```bash
-cmake --preset host && cmake --build --preset host-Release
+npm run dev
 ```
-
-```bash
-./build/host/lab/app/Release/engineering-math-visual-lab
-```
-
-If the app does not start, add `--safe-start`: it ignores the saved window layout and progress, and saves neither. *Help ▸ Open Log Folder* shows the log.
 
 ## Test
 
 ```bash
-cmake --build --preset host-Debug && ctest --preset host
+npm run check && npm test
 ```
 
-## Built on
+```bash
+npm run build && npm run browser
+```
 
-- [numerical-toolbox-cpp](https://github.com/embedded-pro/numerical-toolbox-cpp) computes every number on the screen.
-- [ui-cpp](https://github.com/embedded-pro/ui-cpp) draws the 3D scene.
+The last command needs a browser once: `npx playwright install chromium`.

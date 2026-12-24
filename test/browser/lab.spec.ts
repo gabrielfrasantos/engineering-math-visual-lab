@@ -1,0 +1,243 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const recordKey = "engineering-math-visual-lab-progress";
+const titles = ["If … then", "Every and some", "Determinant"];
+const errors: string[] = [];
+
+test.beforeEach(async ({ page }) =>
+{
+    errors.length = 0;
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/");
+    await expect(page.locator("#step")).toContainText("Step 1 of 7");
+});
+
+test.afterEach(() => expect(errors).toEqual([]));
+
+async function OpenLesson(page: Page, title: string): Promise<void>
+{
+    await page.click("#openLessons");
+    await page.locator("#lessonList button", { hasText: title }).click();
+    await expect(page.locator("#place")).toContainText(title);
+}
+
+async function Advance(page: Page): Promise<void>
+{
+    if (await page.locator("#answers").isVisible())
+    {
+        await expect(page.locator("#primary")).toBeDisabled();
+        await page.locator("#answer0").check();
+    }
+    await page.click("#primary");
+}
+
+async function GoTo(page: Page, step: string): Promise<void>
+{
+    while (!(await page.locator("#step").textContent())!.includes(step))
+        await Advance(page);
+}
+
+async function ExpectNoSidewaysScroll(page: Page): Promise<void>
+{
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+}
+
+for (const title of titles)
+    test(`the learner completes ${title}`, async ({ page }) =>
+    {
+        await OpenLesson(page, title);
+        for (const step of ["Claim", "Predict", "Test", "Break", "Keep", "Check", "Complete"])
+        {
+            await expect(page.locator("#step")).toContainText(step);
+            await expect(page.locator("#step")).toBeInViewport();
+            await expect(page.locator("#primary")).toBeInViewport();
+            await ExpectNoSidewaysScroll(page);
+            if (step === "Complete")
+                break;
+            await Advance(page);
+        }
+        await page.click("#openLessons");
+        await expect(page.locator("#lessonList button", { hasText: title })).toContainText("complete");
+    });
+
+test("the learner breaks the claim and reads the proof", async ({ page }) =>
+{
+    await OpenLesson(page, "Determinant");
+    await GoTo(page, "Break");
+    await expect(page.locator("#banner")).toBeHidden();
+    await page.locator("#hypothesis input").uncheck();
+    await expect(page.locator("#banner")).toContainText("“linear” is off");
+    await expect(page.locator("#numbers")).toContainText("Cube B: × 1.5");
+    await page.click("#secondary");
+    await expect(page.locator("#step")).toContainText("Prove");
+    await expect(page.locator("#paragraphs")).toContainText("Sketch of the proof");
+});
+
+test("the controls of the matrix change the picked entry only", async ({ page }) =>
+{
+    await OpenLesson(page, "Determinant");
+    await expect(page.locator("#entry4")).toBeDisabled();
+    await GoTo(page, "Test");
+    const before = await page.locator(".cell").allTextContents();
+    await page.click("#entry4");
+    await page.getByRole("button", { name: /^More:/ }).click();
+    const after = await page.locator(".cell").allTextContents();
+
+    expect(after[4]).toBe("1.1");
+    expect(after.filter((text, i) => text !== before[i])).toEqual(["1.1"]);
+    await page.locator("#entry4").press("ArrowDown");
+    await expect(page.locator("#entry7")).toBeFocused();
+    await expect(page.locator("#entry7")).toHaveAttribute("aria-checked", "true");
+});
+
+test("a double tap does not skip the verdict", async ({ page }) =>
+{
+    await GoTo(page, "Predict");
+    await page.locator("#answer1").check();
+    await page.locator("#primary").dblclick();
+    await expect(page.locator("#step")).toContainText("Test");
+    await expect(page.locator("#primary")).toBeEnabled();
+    await expect(page.locator("#step")).toContainText("Test");
+});
+
+test("the keyboard works the scene, the limits and the dialogs", async ({ page }) =>
+{
+    const label = page.locator("#labels span", { hasText: /^y$/ });
+    const before = (await label.boundingBox())!;
+    for (const key of ["ArrowRight", "ArrowUp", "+", "Shift+ArrowLeft"])
+    {
+        const last = await label.evaluate((element) => element.style.translate);
+        await page.locator("#scene canvas").press(key);
+        await expect.poll(() => label.evaluate((element) => element.style.translate), key).not.toBe(last);
+    }
+    await page.click("#resetView");
+    await expect.poll(async () => Math.abs((await label.boundingBox())!.x - before.x)).toBeLessThan(1);
+
+    await GoTo(page, "Test");
+    await page.locator("#value3").fill("0.9");
+    const more = page.getByRole("button", { name: "More: Ball: radius" });
+    await more.press("Enter");
+    await expect(more).toHaveAttribute("aria-disabled", "true");
+    await expect(more).toBeFocused();
+    await more.press("Enter");
+    await expect(page.locator("#value3")).toHaveValue("1");
+
+    await page.click("#openProgress");
+    await page.getByRole("button", { name: "Export" }).press("Enter");
+    await expect(page.locator("#progressTitle")).toBeFocused();
+});
+
+test("the slider moves the point", async ({ page }) =>
+{
+    await GoTo(page, "Test");
+    await page.locator("#value0").fill("1.2");
+    await expect(page.locator("#numbers")).toContainText("In the box: no");
+});
+
+test("a new visit goes on where the learner stopped", async ({ page }) =>
+{
+    await OpenLesson(page, "Every and some");
+    await GoTo(page, "Break");
+    await page.reload();
+    await expect(page.locator("#place")).toContainText("Every and some");
+    await expect(page.locator("#step")).toContainText("Step 4 of 7: Break");
+});
+
+test("a second tab follows the first", async ({ page, context }) =>
+{
+    const second = await context.newPage();
+    await second.goto("/");
+    await expect(second.locator("#step")).toContainText("Claim");
+    await GoTo(page, "Test");
+    await expect(second.locator("#step")).toContainText("Test");
+});
+
+test("export, erase and import bring the progress back", async ({ page }) =>
+{
+    await GoTo(page, "Break");
+    await page.click("#openProgress");
+    await page.getByRole("button", { name: "Export" }).click();
+    const record = await page.locator("#record").inputValue();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save as a file" }).click();
+    expect((await download).suggestedFilename()).toBe("engineering-math-visual-lab-progress.txt");
+    await page.getByRole("button", { name: "Close" }).click();
+
+    await page.click("#openProgress");
+    await page.getByRole("button", { name: "Erase" }).click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.locator("#step")).toContainText("Break");
+    await page.click("#openProgress");
+    await page.getByRole("button", { name: "Erase" }).click();
+    await page.getByRole("button", { name: "Erase my progress" }).click();
+    await expect(page.locator("#step")).toContainText("Claim");
+
+    await page.click("#openProgress");
+    await page.getByRole("button", { name: "Import" }).click();
+    await page.locator("#record").fill("hello");
+    await page.getByRole("button", { name: "Import" }).click();
+    await expect(page.locator("#progress")).toContainText("Nothing changed.");
+    await page.locator("#recordFile").setInputFiles({ name: "progress.txt", mimeType: "text/plain", buffer: Buffer.from(record) });
+    await expect(page.locator("#record")).toHaveValue(record);
+    await page.getByRole("button", { name: "Import" }).click();
+    await page.getByRole("button", { name: "Replace my progress" }).click();
+    await expect(page.locator("#step")).toContainText("Break");
+    expect(await page.evaluate((key) => localStorage.getItem(key), recordKey)).toBe(record);
+});
+
+test("the lesson works in a browser without storage", async ({ page }) =>
+{
+    await page.addInitScript(() => Object.defineProperty(window, "localStorage", { get: () => { throw new Error("blocked"); } }));
+    await page.reload();
+    await expect(page.locator("#notice")).toContainText("does not keep your progress");
+    await GoTo(page, "Complete");
+});
+
+test("the lesson works in a browser without 3D", async ({ page }) =>
+{
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+    await page.reload();
+    await expect(page.locator("#hint")).toContainText("cannot draw the 3D scene");
+    await GoTo(page, "Complete");
+});
+
+test("the scene has its labels and turns", async ({ page }) =>
+{
+    const label = page.locator("#labels span", { hasText: /^y$/ });
+    await expect(label).toBeVisible();
+    const before = await label.boundingBox();
+    const box = (await page.locator("#scene canvas").boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.abs((await label.boundingBox())!.x - before!.x)).toBeGreaterThan(10);
+    await page.click("#resetView");
+    await expect.poll(async () => Math.abs((await label.boundingBox())!.x - before!.x)).toBeLessThan(1);
+});
+
+test("the scene moves to the new numbers and ends there", async ({ page }) =>
+{
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(page.locator("#labels span").first()).toBeVisible();
+    await OpenLesson(page, "Determinant");
+    await GoTo(page, "Test");
+    await expect(page.locator("#hint")).toContainText("The path is not part of the claim.");
+    const corners = await page.evaluate(() => new Promise<number>((resolve) => requestAnimationFrame(() =>
+        resolve([...document.querySelectorAll<HTMLElement>("#labels span")].filter((label) => label.style.translate === "").length))));
+    expect(corners).toBe(0);
+    await expect(page.locator("#hint")).toContainText("Drag to turn.");
+    await expect(page.locator("#numbers")).toContainText("Determinant: 1");
+});
+
+test("the lab fits the narrowest phone", async ({ page }) =>
+{
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const title of titles)
+    {
+        await OpenLesson(page, title);
+        await GoTo(page, "Test");
+        await ExpectNoSidewaysScroll(page);
+    }
+});

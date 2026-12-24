@@ -1,0 +1,147 @@
+@import "@fontsource-variable/bodoni-moda/index.css";
+@import "@fontsource-variable/source-serif-4/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#eef0f2, #10151b);
+  --sheet: light-dark(#f8f9fa, #171e27);
+  --ink: light-dark(#151a21, #e6eaee);
+  --ink-2: light-dark(#434d59, #aeb8c3);
+  --ink-3: light-dark(#5e6874, #96a1ad);
+  --rule: light-dark(#c8cfd7, #2b3540);
+  --edge: light-dark(#79838f, #6d7986);
+  --rubric: light-dark(#a3192c, #f0868e);
+  --on-rubric: light-dark(#ffffff, #1a0c0e);
+  --focus: light-dark(#2f5da8, #8fb2f2);
+  --display: "Bodoni Moda Variable", "Bodoni 72", Didot, Georgia, serif;
+  --body: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
+  --scene: max(210px, 42dvh);
+  --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+*, ::before, ::after { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.55 var(--body); overflow-wrap: break-word; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+h2:focus-visible { outline: none; }
+
+button { min-height: 44px; padding: .4rem 1rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sheet); font-weight: 600; cursor: pointer; }
+button:hover:not(:disabled, [aria-disabled=true]) { border-color: var(--ink); }
+button:is(:disabled, [aria-disabled=true]) { color: var(--ink-3); border-color: var(--rule); cursor: default; }
+button.main { background: var(--rubric); border-color: var(--rubric); color: var(--on-rubric); }
+
+header { display: flex; align-items: center; gap: 1rem; padding: calc(.5rem + env(safe-area-inset-top, 0px)) var(--gutter) .5rem; }
+header h1 { flex: 1; margin: 0; font: 500 clamp(1.15rem, 4.6vw, 1.7rem)/1.1 var(--display); }
+nav { display: flex; gap: .5rem; }
+@media (max-width: 480px) { nav button { padding-inline: .7rem; } }
+#notice { display: flex; align-items: center; gap: 1rem; padding: .5rem var(--gutter); border-block: 1px solid var(--rule); background: var(--sheet); }
+#notice p { flex: 1; margin: 0; }
+
+/* One column: the scene stays at the top and the actions stay at the bottom. */
+main { display: flex; flex-direction: column; padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+#scene { position: sticky; top: 0; z-index: 1; height: var(--scene); background: var(--sheet); border-block: 1px solid var(--rule); overflow: hidden; }
+#lesson, #controls { padding: 1rem var(--gutter) .5rem; width: 100%; max-width: 44rem; margin-inline: auto; }
+#actions { position: fixed; inset: auto 0 0; z-index: 2; display: flex; gap: .75rem; padding: .6rem var(--gutter) calc(.6rem + env(safe-area-inset-bottom, 0px)); background: var(--paper); border-top: 1px solid var(--rule); }
+#actions button { flex: 1; }
+/* A question asks about the numbers, so they stand before it. */
+main:is([data-step=predict], [data-step=check]) { --scene: max(170px, 32dvh); }
+main:is([data-step=predict], [data-step=check]) #controls { order: -1; padding-block: .3rem 0; }
+main:is([data-step=predict], [data-step=check]) #controls > :not(#groups) { display: none; }
+main:is([data-step=predict], [data-step=check]) #scene { order: -2; }
+
+#scene canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#scene canvas:active { cursor: grabbing; }
+#labels { position: absolute; inset: 0; pointer-events: none; }
+#labels span { position: absolute; left: 0; top: 0; padding: 0 .3em; border-radius: 3px; background: color-mix(in srgb, var(--sheet) 82%, transparent); font: 500 .82rem/1.45 var(--mono); white-space: nowrap; }
+#labels span { transform: translate(-50%, -50%); }
+#labels .beside { transform: translate(-50%, calc(-100% - 10px)); }
+#labels .counterexample { background: var(--rubric); color: var(--on-rubric); }
+#banner { position: absolute; inset: 0 0 auto; margin: 0; padding: .3rem var(--gutter); background: var(--rubric); color: var(--on-rubric); font-weight: 600; font-size: .95rem; line-height: 1.35; text-align: center; }
+#hint, #keyHint { position: absolute; left: var(--gutter); bottom: .5rem; margin: 0; max-width: calc(100% - 9.5rem); color: var(--ink-3); font-size: .85rem; line-height: 1.3; pointer-events: none; }
+#keyHint, #scene canvas:focus-visible ~ #hint { visibility: hidden; }
+#scene canvas:focus-visible ~ #keyHint { visibility: visible; }
+#scene canvas:focus-visible { outline-offset: -3px; }
+#resetView { position: absolute; right: var(--gutter); bottom: .5rem; padding: .2rem .7rem; font-size: .9rem; }
+
+#place { margin: 0; color: var(--ink-3); font: 500 .85rem/1.5 var(--mono); }
+#step { margin: .1rem 0 .8rem; font: 500 1.75rem/1.12 var(--display); }
+#lesson, #controls { scroll-margin-top: var(--scene); }
+#paragraphs > * { margin: 0 0 .8rem; }
+#paragraphs h3, #controls h3, .group h3 { margin: 1.1rem 0 .3rem; font: 600 1rem/1.3 var(--body); color: var(--ink-2); }
+#paragraphs .task, #paragraphs .verdict { font-weight: 600; }
+#paragraphs .verdict { padding: .6rem .8rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sheet); }
+#paragraphs .formula { padding: .5rem .8rem; background: var(--sheet); font: 500 1rem/1.6 var(--mono); white-space: pre-wrap; }
+#paragraphs .note { color: var(--ink-2); font-size: .97rem; white-space: pre-line; }
+#paragraphs a { color: var(--focus); }
+#paragraphs summary { min-height: 44px; padding-block: .6rem; font-weight: 600; cursor: pointer; }
+pre { margin: 0; padding: .8rem; overflow-x: auto; background: var(--sheet); border: 1px solid var(--rule); font: 400 .85rem/1.55 var(--mono); }
+
+#answers { margin: 0; padding: 0; border: 0; }
+#answers legend { position: absolute; clip-path: inset(50%); }
+#answers label { display: flex; gap: .7rem; align-items: flex-start; min-height: 44px; margin-bottom: .5rem; padding: .55rem .8rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sheet); cursor: pointer; }
+#answers label:has(:checked) { border-color: var(--rubric); box-shadow: inset 0 0 0 1px var(--rubric); }
+input[type=radio] { flex: none; width: 1.15rem; height: 1.15rem; margin: .25rem 0 0; accent-color: var(--rubric); }
+
+#lock { margin: 0 0 .2rem; color: var(--ink-3); font-size: .95rem; }
+.group h3 { margin-bottom: .1rem; }
+.slider { display: grid; grid-template-columns: minmax(1.2rem, auto) 44px minmax(0, 1fr) 44px 3.2rem; align-items: center; gap: .4rem; }
+.slider span { font-style: italic; }
+.slider.wide { grid-template-columns: 44px minmax(0, 1fr) 44px 3.2rem; }
+.slider.wide span { grid-column: 1 / -1; }
+.slider span:empty { display: none; }
+.slider + .slider { margin-top: .3rem; }
+.slider button { padding: 0; font: 500 1.2rem/1 var(--mono); }
+.slider output, .cell { font: 500 1rem/1 var(--mono); text-align: right; }
+.slider input { width: 100%; height: 44px; margin: 0; accent-color: var(--rubric); }
+.matrix { display: grid; grid-template-columns: repeat(3, minmax(0, 5.2rem)); width: fit-content; gap: .3rem; margin: .2rem 0 .3rem; padding: .3rem .6rem; border: solid var(--ink); border-width: 0 2px; border-radius: 8px; }
+.cell { padding: .4rem .6rem; background: transparent; border-color: transparent; }
+.cell:not(:disabled) { border-color: var(--rule); background: var(--sheet); }
+.cell:disabled { color: var(--ink); min-height: 32px; }
+.cell[aria-checked=true]:not(:disabled) { border-color: var(--rubric); box-shadow: inset 0 0 0 1px var(--rubric); }
+.locked .slider { display: inline-flex; margin-right: 1.4rem; }
+.locked .slider button, .locked .slider input { display: none; }
+.locked .slider output { text-align: left; }
+#hypothesis { display: flex; align-items: center; gap: .7rem; min-height: 44px; margin-top: .7rem; font-weight: 600; cursor: pointer; }
+#hypothesis input { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border: 1px solid var(--edge); border-radius: 14px; background: var(--rubric); cursor: pointer; }
+#hypothesis input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+#hypothesis input:checked { background: var(--focus); }
+#hypothesis input:checked::after { left: 23px; }
+#hypothesis:has(:disabled) { display: none; }
+#numbers { list-style: none; margin: 0; padding: 0; }
+#numbers .strong { font-weight: 700; font-size: 1.15rem; }
+
+dialog { width: min(34rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 1.2rem; border: 1px solid var(--edge); border-radius: 4px; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2:focus { outline: none; }
+dialog h2 { margin: 0 0 .8rem; font: 500 1.6rem/1.15 var(--display); }
+dialog h3 { margin: 1.1rem 0 .3rem; font-size: 1rem; }
+dialog form { margin-top: 1.1rem; text-align: right; }
+dialog textarea { width: 100%; height: 9rem; padding: .6rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sheet); font: 400 16px/1.4 var(--mono); white-space: pre; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+#lessonList button { display: flex; justify-content: space-between; gap: 1rem; width: 100%; margin-bottom: .4rem; text-align: left; }
+#lessonList button[aria-current=true] { border-color: var(--rubric); }
+#lessonList small { flex: none; color: var(--ink-2); font: 500 .82rem/1.9 var(--mono); }
+
+@media (min-width: 1000px) {
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  main { flex: 1; display: grid; min-height: 0; padding: 0; grid-template: "lesson scene controls" minmax(0, 1fr) "actions scene controls" auto / minmax(20rem, 25rem) minmax(0, 1fr) 20.5rem; border-top: 1px solid var(--rule); }
+  main > * { order: 0 !important; }
+  #scene { grid-area: scene; position: relative; height: auto; border-block: 0; border-inline: 1px solid var(--rule); }
+  #lesson { grid-area: lesson; overflow-y: auto; }
+  #controls { grid-area: controls; overflow-y: auto; }
+  #actions { grid-area: actions; position: static; flex-direction: column; }
+  main:is([data-step=predict], [data-step=check]) #controls { padding: 1rem var(--gutter) .5rem; }
+  main:is([data-step=predict], [data-step=check]) #controls > :not(#groups, #hypothesis) { display: revert; }
+  #lesson, #controls { scroll-margin-top: 0; }
+}
+/* A phone on its side: the scene on the left, the text on the right. */
+@media (max-width: 999px) and (max-height: 520px) and (orientation: landscape) {
+  main { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 0; }
+  #scene { grid-column: 1; grid-row: 1 / span 4; height: 100dvh; }
+  main > :not(#scene) { grid-column: 2; }
+  #actions { position: sticky; bottom: 0; }
+  #lesson, #controls { scroll-margin-top: 0; }
+}
