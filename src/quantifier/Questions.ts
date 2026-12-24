@@ -4,6 +4,7 @@ import { type Answer, type Question, RightAnswer } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
 import { CornerDistance, InWords, wall } from "../shapes/Place";
+import { CountInBall, DrawPoints } from "./Sample";
 
 // The largest radius in tenths that misses the corners, and the smallest that reaches them.
 export const shortRadius = 1.7;
@@ -15,8 +16,6 @@ export interface Numbers
     radius: number;
     count: number;
     drawing: number;
-    // The distance that a check compares with.
-    limit: number;
 }
 
 export interface CornerQuestion
@@ -25,7 +24,7 @@ export interface CornerQuestion
     question: Question;
 }
 
-const fallback: Numbers = { corner: { x: wall, y: wall, z: wall }, radius: reachingRadius, count: 100, drawing: 1, limit: 1.4 };
+const fallback: Numbers = { corner: { x: wall, y: wall, z: wall }, radius: reachingRadius, count: 100, drawing: 1 };
 
 function Draw(seed: number): Numbers
 {
@@ -38,8 +37,7 @@ function Draw(seed: number): Numbers
         corner: { x: side(), y: side(), z: side() },
         radius: Pick(random, [1.8, 1.9, 2]),
         count: Pick(random, [50, 100, 150, 200]),
-        drawing: 1 + random.Below(99),
-        limit: Pick(random, [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7])
+        drawing: 1 + random.Below(99)
     };
 }
 
@@ -48,48 +46,71 @@ function Ask(seed: number, prompt: string, answers: Answer[], fact: string): Que
     return { seed, prompt, answers, right: RightAnswer(answers), fact };
 }
 
-function CornerFact(numbers: Numbers): string
+// The limits keep their distance from the corner, which is 1.732 away.
+const shortLimits = [1.2, 1.3, 1.4, 1.5, 1.6] as const;
+const longLimits = [1.8, 1.9, 2] as const;
+
+function CornerFact(corner: Vector3, limit: number): string
 {
-    return `The corner ${InWords(numbers.corner)} is ${FormatNumber(CornerDistance())} from the centre. `;
+    return `The corner ${InWords(corner)} is ${FormatNumber(CornerDistance())} from the centre, ${CornerDistance() > limit ? "farther than" : "within"} ${FormatNumber(limit)}. `;
 }
 
-function AskEndEvery(numbers: Numbers, seed: number): Question
+const boxWords = `The box holds every point with x, y and z from −${FormatNumber(wall)} to ${FormatNumber(wall)}. `;
+const noFarther = "No point of the box is farther than a corner, so ";
+
+// The scene shows the ball of the claim after the answer.
+function ToCheck(numbers: Numbers, limit: number, question: Question): CornerQuestion
 {
-    const limit = FormatNumber(numbers.limit);
-    const farther = ` farther than ${limit}.`;
-    return Ask(seed, `Claim: “Every point of the box is at most ${limit} from the centre.” What is the least that you must show to prove it false?`,
-        [
-            { text: "Most points of the box are" + farther, misconception: "You read “not every” as “most are not”." },
-            { text: "One point of the box is" + farther, misconception: "" },
-            { text: "Every point of the box is" + farther, misconception: "You read “not every” as “none”." }
-        ],
-        CornerFact(numbers) + "This one point ends the claim.");
+    return { numbers: { ...numbers, radius: limit }, question };
 }
 
-function AskProveSome(numbers: Numbers, seed: number): Question
+function AskEvery(numbers: Numbers, seed: number, random: Random): CornerQuestion
 {
-    const limit = FormatNumber(numbers.limit);
-    const farther = ` farther than ${limit}.`;
-    return Ask(seed, `Claim: “Some point of the box is farther than ${limit} from the centre.” What is the least that you must show to prove it true?`,
-        [
-            { text: "One point of the box is" + farther, misconception: "" },
-            { text: "Most points of the box are" + farther, misconception: "You read “some” as “most”." },
-            { text: "Every point of the box is" + farther, misconception: "You read “some” as “every”." }
-        ],
-        CornerFact(numbers) + "This one point proves the claim.");
+    const { corner, count } = numbers;
+    const isTrue = random.Below(2) === 0;
+    const limit = Pick(random, isTrue ? longLimits : shortLimits);
+    const missedCorner = "You missed the corners. They are farther away.";
+    const answers = [
+        { text: "It is false. One point shows it.", misconception: isTrue ? "You expected a point that is too far. No point of the box is." : "" },
+        { text: "It is false. Most points of the box show it.", misconception: "You read “not every” as “most are not”." },
+        { text: `It is true. ${count} random points that obey it show it.`, misconception: "You treated examples as a proof." },
+        { text: "It is true. An argument about every point shows it.", misconception: isTrue ? "" : missedCorner }
+    ];
+    return ToCheck(numbers, limit, Ask(seed, `${boxWords}Claim: “Every point of the box is at most ${FormatNumber(limit)} from the centre.” Is the claim true, and what shows it?`, answers,
+        CornerFact(corner, limit) + (isTrue ? noFarther + "this argument covers every point." : "This one point ends the claim.")));
 }
 
-function AskEndSome(numbers: Numbers, seed: number): Question
+function AskSome(numbers: Numbers, seed: number, random: Random): CornerQuestion
 {
-    const { count } = numbers;
-    const radius = FormatNumber(numbers.radius);
-    return Ask(seed, `The ball has radius ${radius}. Claim: “Some point of the box is outside the ball.” ${count} random points of the box are all in the ball. What proves the claim false?`,
-        [
-            { text: "One point of the box in the ball.", misconception: "You used one example against a “some” claim." },
-            { text: `The ${count} random points in the ball.`, misconception: "You treated examples as a proof." },
-            { text: "An argument that every point of the box is in the ball.", misconception: "" }
-        ],
-        `No point of the box is farther from the centre than a corner: ${FormatNumber(CornerDistance())}. The ball reaches ${radius}. This argument covers every point.`);
+    const { corner, count } = numbers;
+    const isTrue = random.Below(2) === 0;
+    const limit = Pick(random, isTrue ? shortLimits : longLimits);
+    const answers = [
+        { text: "It is true. One point shows it.", misconception: isTrue ? "" : "You expected a point that is far enough. No point of the box is." },
+        { text: "It is true only if every point of the box is that far.", misconception: "You read “some” as “every”." },
+        { text: `It is false. ${count} random points that are nearer show it.`, misconception: "You treated examples as a proof." },
+        { text: "It is false. An argument about every point shows it.", misconception: isTrue ? "You missed the corners. They are far enough." : "" }
+    ];
+    return ToCheck(numbers, limit, Ask(seed, `${boxWords}Claim: “Some point of the box is farther than ${FormatNumber(limit)} from the centre.” Is the claim true, and what shows it?`, answers,
+        CornerFact(corner, limit) + (isTrue ? "This one point proves the claim." : noFarther + "the argument covers every point.")));
+}
+
+// The points of the scene, so the learner can count them after the answer.
+function AskCount(numbers: Numbers, seed: number, random: Random): CornerQuestion
+{
+    const { corner, count, drawing } = numbers;
+    const limit = Pick(random, [1.2, 1.3, 1.4, shortRadius, reachingRadius, 1.9]);
+    const near = CountInBall(DrawPoints(drawing, count), limit);
+    const far = count - near;
+    const answers = [
+        { text: "The claim is true.", misconception: far > 0 ? "You read “most” as “every”." : "You treated examples as a proof." },
+        { text: "The claim is false.", misconception: far > 0 ? "" : "You ended the claim without a counterexample. None of these points is one." },
+        { text: "Neither. These points leave the claim open.", misconception: far > 0 ? "You missed what one counterexample does." : "" }
+    ];
+    const settled = CornerDistance() > limit ? "This one point ends the claim." : noFarther + "an argument proves the claim.";
+    const open = `Every one of these points obeys the claim, but the box has more points. ${CornerFact(corner, limit)}${settled}`;
+    return ToCheck(numbers, limit, Ask(seed, `A computer drew ${count} random points of the box. ${near} of them are at most ${FormatNumber(limit)} from the centre. Claim: “Every point of the box is at most ${FormatNumber(limit)} from the centre.” What do these points alone show?`,
+        answers, far > 0 ? `Counterexamples among the ${count} points: ${far}. One is enough.` : open));
 }
 
 export function PosePrediction(seed: number): CornerQuestion
@@ -110,7 +131,6 @@ export function PosePrediction(seed: number): CornerQuestion
 
 export function PoseCheck(seed: number): CornerQuestion
 {
-    const numbers = Draw(seed);
-    const ask = Pick(new Random(Opposite(seed)), [AskEndEvery, AskProveSome, AskEndSome]);
-    return { numbers, question: ask(numbers, seed) };
+    const random = new Random(Opposite(seed));
+    return Pick(random, [AskEvery, AskSome, AskCount])(Draw(seed), seed, random);
 }

@@ -28,7 +28,7 @@ function Read(values: readonly number[])
 function ToPosed(posed: CornerQuestion, point: Vector3): PosedQuestion
 {
     const { radius, count, drawing } = posed.numbers;
-    return { values: [...FromPoint(point), radius, count, drawing], question: posed.question };
+    return { values: [...FromPoint(point), radius, count, drawing], question: posed.question, breaks: radius < CornerDistance() };
 }
 
 // The values are x, y and z of the point, the radius, the count of random points and the number of their drawing.
@@ -45,7 +45,7 @@ export class QuantifierLesson extends Lesson
         const visible = this.ShowsResult();
         return [
             { title: "Point", names: ["x", "y", "z"], minimum: -wall, maximum: wall, step: 0.1, matrix: false, visible },
-            { title: "Ball", names: ["radius"], minimum: reaches ? reachingRadius : smallestRadius, maximum: reaches ? largestRadius : shortRadius, step: 0.1, matrix: false, visible: true },
+            { title: "Ball", names: ["radius"], minimum: reaches ? reachingRadius : smallestRadius, maximum: reaches ? largestRadius : shortRadius, step: 0.1, matrix: false, visible: this.ShowsBall() },
             { title: "Random points", names: ["how many"], minimum: 10, maximum: 200, step: 10, matrix: false, visible },
             { title: "New random points", names: ["drawing"], minimum: 1, maximum: 99, step: 1, matrix: false, visible }
         ];
@@ -62,7 +62,7 @@ export class QuantifierLesson extends Lesson
             { text: "Point in the ball: " + (place.inBall ? "yes" : "no"), strong: true },
             { text: `Distance ${FormatNumber(place.distance)}. Radius ${FormatNumber(radius)}.`, strong: false }
         ];
-        // A check can ask about another claim. Its verdict then stands alone.
+        // The verdict of the check already judges the claim.
         if (this.Runner().Current() === "complete")
             return readOuts;
 
@@ -79,7 +79,7 @@ export class QuantifierLesson extends Lesson
     override BuildScene(shown: readonly number[]): Scene
     {
         const { point, radius, randomPoints } = Read(shown);
-        return BuildScene(point, radius, randomPoints, this.ShowsResult());
+        return BuildScene(point, radius, randomPoints, this.ShowsResult(), this.ShowsBall());
     }
 
     override RestValues(): readonly number[]
@@ -137,6 +137,12 @@ export class QuantifierLesson extends Lesson
             { style: "body", text: "The claim no longer promises this. The proposition is still true: this ball does not reach the corners." },
             { style: "body", text: "One point outside is a counterexample to another claim: “For every radius, every point of the box is in the ball.”" }
         ];
+    }
+
+    // The ball of a check would show whether it reaches the corners.
+    private ShowsBall(): boolean
+    {
+        return this.Runner().Current() !== "check";
     }
 
     private TaskResult(): string

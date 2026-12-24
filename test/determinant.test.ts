@@ -114,15 +114,23 @@ describe("the questions of Determinant", () =>
 
     it("mark in the check the answer that the reference gives", () =>
     {
+        const counts = [0, 0, 0, 0];
         const rights = Seeds(2000).map((seed) =>
         {
             const { values, question } = PoseCheck(seed);
             const determinant = ReferenceDeterminant(values);
-            expect(determinant).toBeLessThan(0);
-            expect(question.answers[question.right]?.text).toBe(`Factor ${FormatNumber(-determinant)}. Inside out.`);
+            const minusSigns = [values[0]!, values[4]!, values[8]!].filter((entry) => entry < 0).length;
+            counts[minusSigns]! += 1;
+            expect(question.answers[question.right]?.text).toBe(`Factor ${FormatNumber(Math.abs(determinant))}. ${determinant < 0 ? "Inside out." : "Not inside out."}`);
+            expect(question.fact).toContain(`= ${FormatNumber(determinant)}.`);
+            expect(question.fact.includes("Its minus sign turns space inside out.")).toBe(determinant < 0);
+            expect(question.answers.some((answer) => answer.misconception.includes("Two minus signs cancel."))).toBe(minusSigns === 2);
+            expect(question.answers.some((answer) => answer.misconception.includes("the three minus signs"))).toBe(minusSigns === 3);
             expect(new Set(question.answers.map((answer) => answer.text)).size).toBe(4);
             return question.right;
         });
+        expect(counts[0]).toBe(0);
+        expect(Math.min(...counts.slice(1))).toBeGreaterThan(300);
         expect(new Set(rights).size).toBe(4);
     });
 

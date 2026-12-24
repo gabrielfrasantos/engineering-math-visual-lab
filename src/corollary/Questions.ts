@@ -3,7 +3,7 @@ import { FormatDigits, FormatNumber } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
-import { FromPoint } from "../shapes/Place";
+import { FromPoint, InWords } from "../shapes/Place";
 import { LengthOf, Measure } from "./Product";
 
 interface Pair
@@ -20,6 +20,8 @@ const shortArrows: readonly [Tenths, ...Tenths[]] = [[4, 2, 4], [2, 4, 4], [6, 2
 const steepArrows: readonly [Tenths, ...Tenths[]] = [[7, 4, 4], [8, 1, 4], [9, 2, 6], [7, 6, 6]];
 const steepShortArrows: readonly [Tenths, ...Tenths[]] = [[4, 2, 4], [2, 4, 4], [2, 1, 2], [1, 2, 2]];
 const smallestGap = 0.05;
+// How far u · v stays inside its limit when z counts as negative.
+const smallestSpare = 0.01;
 
 // x points to the learner's right and y away from it, so that no arrow points at the start view.
 function ToArrow([x, y, z]: Tenths, side: number, up: number): Vector3
@@ -95,77 +97,68 @@ function AskReport(seed: number, random: Random): PosedQuestion
     ], fact);
 }
 
-function InScene(pair: Pair): string
+// Three sides that fit together or clearly do not. The longest side is the third one or the first one.
+function DrawThirdSide(random: Random, a: number, b: number, fits: boolean): number
 {
-    const { a, b, sum } = Lengths(pair);
-    return `In the scene, u + v has length ${FormatNumber(sum)}, and u and v together have length ${FormatNumber(a + b)}.`;
+    const [sum, difference] = [Math.round((a + b) * 10), Math.round((a - b) * 10)];
+    if (fits)
+        return (difference + 1 + random.Below(sum - difference - 1)) / 10;
+    const tooLong = sum + 1 + random.Below(3);
+    return (difference >= 2 && random.Below(2) === 0 ? 1 + random.Below(difference - 1) : tooLong) / 10;
 }
 
-function AskProofError(pair: Pair, seed: number): PosedQuestion
+function AskSides(seed: number, random: Random): PosedQuestion
 {
-    return ToPosed(pair, seed, `Suppose that somebody finds an error in the proof of the theorem ${theorem}. What do you then know about its corollary, the triangle rule?`, [
-        { text: "It is false.", misconception: "You read “not proved” as “false”. A true statement can have a bad proof." },
-        { text: "It is still proved.", misconception: "You cut the corollary off from the theorem. Its proof uses the theorem." },
-        { text: "It is open, until somebody proves it or the theorem again.", misconception: "" }
-    ], `The proof of the corollary is only as good as the proof of the theorem. ${InScene(pair)} This is one example and no proof.`);
+    const pair = DrawNumbers(seed, Draw, IsClear, fallback);
+    const { a, b } = Lengths(pair);
+    const fits = random.Below(2) === 0;
+    const sides = [a, b, DrawThirdSide(random, a, b, fits)];
+    const [shortest, middle, longest] = [...sides].sort((first, second) => first - second) as [number, number, number];
+    const [first, second, third] = sides.map((side) => FormatNumber(side));
+    const wrongSides = "You did not compare the longest side with the other two together.";
+    return ToPosed(pair, seed, `Every axis counts as positive. The theorem ${theorem} has a corollary: no side of a triangle is longer than the other two together. A program reports a triangle with the sides ${first}, ${second} and ${third}. What follows?`, [
+        { text: "The report is wrong. If it were right, the theorem would be false.", misconception: fits ? wrongSides : "" },
+        { text: "The report can be right. It proves nothing about other triangles.", misconception: fits ? "" : wrongSides },
+        { text: "The report can be right. It proves the corollary.", misconception: fits ? "You treated an example as a proof." : wrongSides },
+        { text: "The report is right. The theorem is false.", misconception: fits ? wrongSides : "You trusted a report more than a proof." }
+    ], `The longest side is ${FormatNumber(longest)}, and the other two together are ${FormatNumber(shortest + middle)}. ` +
+        (fits ? "The corollary allows this." : "The theorem gives the corollary, so a triangle that breaks the corollary would end the theorem too. This is the contrapositive.") +
+        ` The scene shows another triangle with the sides ${first} and ${second}.`);
 }
-
-function AskBrokenRule(pair: Pair, seed: number): PosedQuestion
-{
-    return ToPosed(pair, seed, `Every axis counts as positive. Suppose that somebody finds a triangle with one side longer than the other two together. What does this tell you about the theorem ${theorem}?`, [
-        { text: "The theorem is false.", misconception: "" },
-        { text: "Nothing. The triangle rule is another statement.", misconception: "You cut the corollary off from the theorem. If the theorem is true, the rule is true." },
-        { text: "The theorem is less certain, but one triangle does not end it.", misconception: "You gave an “every” claim an exception. One counterexample ends it." }
-    ], `The theorem gives the rule, so a false rule means a false theorem. This is the contrapositive. In fact, the proof shows that no such triangle exists. ${InScene(pair)}`);
-}
-
-function AskLink(seed: number, random: Random): PosedQuestion
-{
-    return Pick(random, [AskProofError, AskBrokenRule])(DrawNumbers(seed, Draw, IsClear, fallback), seed);
-}
-
-const supposeNegative = "Suppose that the z part counts as negative: to get u · v, you subtract the product of the two z numbers. ";
-const besideScene = "The numbers beside the scene still count z as positive.";
 
 function DrawSteep(random: Random): Pair
 {
-    return { u: ToArrow(Pick(random, steepArrows), 1, 1), v: ToArrow(Pick(random, steepShortArrows), 1, -1) };
+    return { u: ToArrow(Pick(random, steepArrows), 1, 1), v: ToArrow(Pick(random, steepShortArrows), Pick(random, [1, -1]), Pick(random, [1, -1])) };
 }
 
-function AskSteep(seed: number): PosedQuestion
-{
-    const pair = DrawNumbers(seed, DrawSteep, () => true, fallback);
-    const { uu, vv, sum } = Measure(pair.u, pair.v, false);
-    const [first, second, both] = [uu, vv, sum].map((square) => FormatNumber(LengthOf(square)!));
-    return ToPosed(pair, seed, supposeNegative + "The theorem then promises nothing. What about its corollary, the triangle rule?", [
-        { text: "It holds for every triangle.", misconception: "You kept the promise of the corollary without its theorem." },
-        { text: "It fails for some triangles.", misconception: "" },
-        { text: "It fails for every triangle.", misconception: "You read “not promised” as “false”. A triangle with each z at 0 still obeys it." }
-    ], `With a negative z part, u has length ${first}, v has length ${second} and u + v has length ${both}. This triangle breaks the rule. ${besideScene}`);
-}
+const obeyingFallback: Pair = { u: ToArrow([7, 4, 4], 1, 1), v: ToArrow([4, 2, 4], -1, 1) };
 
-function DrawFlat(random: Random): Pair
+// The rule breaks at the side u + v, or at no side. Each z part differs from 0, so only counting tells which.
+function MeasureNegative({ u, v }: Pair)
 {
-    return { u: ToArrow(Pick(random, [[8, 6, 0], [6, 8, 0]]), 1, 1), v: ToArrow(Pick(random, [[4, 3, 0], [3, 4, 0]]), Pick(random, [1, -1]), 1) };
-}
-
-function AskFlat(seed: number): PosedQuestion
-{
-    const pair = DrawNumbers(seed, DrawFlat, IsClear, { u: ToArrow([8, 6, 0], 1, 1), v: ToArrow([4, 3, 0], -1, 1) });
-    return ToPosed(pair, seed, supposeNegative + "Two arrows u and v both have z = 0. What about the triangle rule for these two?", [
-        { text: "It fails.", misconception: "You read “not promised” as “false”." },
-        { text: "It holds.", misconception: "" },
-        { text: "Nobody can tell without x and y.", misconception: "You asked for more than you need. The z part adds 0, with each sign." }
-    ], `The z part is 0 × 0 = 0, so its sign changes nothing. u · v is the ordinary dot product, and the ordinary rule holds. ${InScene(pair)}`);
+    const numbers = Measure(u, v, false);
+    const [a, b, sum] = [numbers.uu, numbers.vv, numbers.sum].map(LengthOf) as [number, number, number | undefined];
+    const clear = sum !== undefined && Math.abs(sum - a - b) >= smallestGap;
+    return { a, b, sum: sum!, breaks: clear && sum > a + b, obeys: clear && Math.abs(numbers.uv) <= a * b - smallestSpare };
 }
 
 function AskNegative(seed: number, random: Random): PosedQuestion
 {
-    return Pick(random, [AskSteep, AskFlat])(seed);
+    const breaks = random.Below(2) === 0;
+    const pair = DrawNumbers(seed, DrawSteep, (drawn) => MeasureNegative(drawn)[breaks ? "breaks" : "obeys"], breaks ? fallback : obeyingFallback);
+    const { a, b, sum } = MeasureNegative(pair);
+    const prompt = "Suppose that the z part counts as negative. To get u · v, add the x product and the y product, then subtract the z product. The length of u is the square root of u · u. " +
+        `u is ${InWords(pair.u)} and v is ${InWords(pair.v)}. Is u + v longer than u and v together?`;
+    const posed = ToPosed(pair, seed, prompt, [
+        { text: "No. The triangle rule forbids it.", misconception: "You kept the promise of the corollary without its theorem. The rule holds for some triangles only." },
+        { text: "No. These two arrows still obey the rule.", misconception: breaks ? "You did not count these two arrows." : "" },
+        { text: "Yes. These two arrows break the rule.", misconception: breaks ? "" : "You read “not promised” as “false”." }
+    ], `u has length ${FormatNumber(a)} and v has length ${FormatNumber(b)}, together ${FormatNumber(a + b)}. u + v has length ${FormatNumber(sum)}. The picture still shows ordinary lengths.`);
+    return { ...posed, breaks: true };
 }
 
 export function PoseCheck(seed: number): PosedQuestion
 {
     const random = new Random(Opposite(seed));
-    return Pick(random, [AskReport, AskLink, AskNegative])(seed, random);
+    return Pick(random, [AskReport, AskSides, AskNegative])(seed, random);
 }

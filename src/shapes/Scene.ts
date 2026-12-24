@@ -1,10 +1,14 @@
 import { BoxCorners, labelGap, markerRadius, origin, type Scene, type Vector3 } from "../lesson/Scene";
 import { wall } from "./Place";
 
-export function AddBallAndBox(scene: Scene, radius: number): void
+export function AddBox(scene: Scene): void
 {
     scene.blocks.push({ corners: BoxCorners(origin, wall), look: "input", filled: false });
     scene.labels.push({ text: "box", at: { x: -wall, y: wall, z: wall + labelGap } });
+}
+
+export function AddBall(scene: Scene, radius: number): void
+{
     scene.spheres.push({ centre: origin, radius, look: "ball" });
     scene.labels.push({ text: "ball", at: { x: 0, y: 0, z: -radius - labelGap } });
 }

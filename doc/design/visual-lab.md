@@ -189,7 +189,7 @@ These examples fix the tone and the level of detail.
 | Break   | "Switch 'linear' off. Compare the two cubes." Then: "The map now stretches z by a factor that grows with x. Cube A: 0.5. Cube B: 1.5. No single number describes this map. The claim no longer promises this. The theorem is still true: this map is not linear."                                      |
 | Prove   | Five lines. The second one names the hypothesis: "Every small cube becomes the same slanted box, only in another place. Why: The map is linear."                              |
 | Keep    | "The size of the determinant is the volume factor. Zero means that the map destroys a dimension. Negative means that it turns space inside out."                            |
-| Check   | A new matrix with a negative determinant. The question asks for the volume factor and for the orientation.                                                      |
+| Check   | A new matrix with one, two or three minus signs on the diagonal. The question asks for the volume factor and for the orientation.                                |
 
 The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
 
@@ -204,7 +204,7 @@ The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
 | Break   | "Switch 'the ball fits' off. Look at the point." The point moves into the ball and out of the box. |
 | Prove   | Five lines. The third one names the hypothesis: "r is at most 1. Why: The ball fits in the box." |
 | Keep    | "An 'if … then' claim promises its 'then' part only when its 'if' part is true. The contrapositive is the same claim in other words. The converse is another claim and needs its own proof." |
-| Check   | A drawn radius, and another place: a point outside the box, in the ball or outside the ball. |
+| Check   | One of three: a point at a given distance (is it in the box?), a point with a given largest coordinate (is it in the ball?), or a given point and the converse (does it break it?). |
 
 **F2 Every and some:** the ball and the box of F1. The ball now reaches the corners of the box.
 
@@ -217,7 +217,7 @@ The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
 | Break   | "Switch 'the ball reaches the corners' off. Compare the random points with the corner." All random points stay in the ball. The corner is a counterexample. |
 | Prove   | Six lines. The fifth one names the hypothesis: "The ball reaches the corners." |
 | Keep    | "Examples prove an 'every' claim only if they leave nothing out. One counterexample ends it. A 'some' claim is the reverse: one example proves it, and only an argument that covers every case ends it." |
-| Check   | One of three: the least that ends an "every" claim, the least that proves a "some" claim, or what ends a "some" claim. |
+| Check   | One of three: how to settle an "every" claim, how to settle a "some" claim, or what a count of random points proves. The numbers decide whether the claim is true. |
 
 The learner chooses how many random points the scene shows and can draw new ones. In a ball of radius 1.7, about one
 point in 18 000 is outside, so random points do not find the counterexample in practice. The learner finds it by reason.
@@ -233,10 +233,10 @@ point in 18 000 is outside, so random points do not find the counterexample in p
 | Break   | "Switch 'the plane contains the origin' off. Look at u + v." The plane rises. The sum brings the height at the origin twice, so it misses the plane. |
 | Prove   | Seven lines. The second one names the hypothesis: "d is 0, because x = y = z = 0 obeys the equation. Why: The plane contains the origin." The sixth one says why nobody proves the axioms again: every arrow of the plane is an arrow of space. |
 | Keep    | "A definition is a list to check. The axioms are rules on that list. When your case passes the whole list, every theorem about vector spaces holds for it." |
-| Check   | One of three: what proves an axiom on the plane, a square piece of the plane, or the part of the plane at height 0 or more. |
+| Check   | One of three: whether a plane keeps the sum of two of its arrows, whether an equation gives a vector space, or whether one multiple shows that a part of the plane is no vector space. |
 
-The last two checks use sets that contain the origin and are not vector spaces. They stop the wrong shortcut "it contains
-the origin, so it is a vector space".
+The last check uses parts of the plane that contain the origin and are not vector spaces. It stops the wrong shortcut "it contains
+the origin, so it is a vector space". Why nobody proves the axioms again has one answer for all numbers, so only the proof teaches it.
 
 **F4 Theorem to corollary:** two arrows u and v from the origin, and their sum. The three make a triangle.
 
@@ -249,10 +249,11 @@ the origin, so it is a vector space".
 | Break   | "Switch 'every axis counts as positive' off. Read the numbers." z now counts as negative. The theorem fails, and one side is longer than the other two together. The app says that the picture still shows ordinary lengths. |
 | Prove   | Seven lines. The first one names the hypothesis: "w · w is 0 or more for every arrow w. Why: Every axis counts as positive." Line 4 is the theorem. Lines 5 to 7 are the corollary, and line 5 uses the theorem. |
 | Keep    | "A corollary follows from a theorem in a few steps. Its proof uses the theorem, so its promise needs the same hypothesis." |
-| Check   | One of three: whether a reported dot product fits two lengths, what an error in the theorem or in the corollary says about the other one, or the triangle rule when z counts as negative. |
+| Check   | One of three: whether a reported dot product fits two lengths, what three reported sides say about the theorem, or the triangle rule for two given arrows when z counts as negative. |
 
-Each check has two forms with different right answers, so a review cannot be answered from memory of the form.
 A broken hypothesis does not make every triangle fail. The third check stops the wrong step from "not promised" to "false".
+Both arrows then have a z part, so only counting tells the answer. What an error in a proof means has one answer for all numbers,
+so no check asks it.
 When z counts as negative, an arrow can have a square below 0. The app then says that the arrow has no length.
 
 ### Part F — The scene
@@ -323,6 +324,10 @@ A narrow screen shows one column. The scene stays at the top while the learner s
 The app computes each correct answer when it asks the question. A lesson text never contains a hand-written result.
 
 - Generated numbers come from a range that the lesson defines, and from a stored seed. The same seed gives the same question.
+- The numbers of a check decide its right answer. The same words have more than one right answer, so nobody can answer a review
+  from memory of the words.
+- While a check is open, the scene hides each part that would show the answer. It hides the same parts for every check of a lesson.
+  After the answer, the scene shows the numbers of the question, also when they break the hypothesis.
 - Each question defines a margin around its decision boundary. The app rejects and redraws numbers inside the margin.
   A learner therefore never fails because of rounding.
 - After 20 rejected draws the app uses a fixed set of numbers that the lesson supplies.

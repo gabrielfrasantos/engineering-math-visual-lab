@@ -7,6 +7,7 @@ import { type PosedQuestion, Verdict } from "../src/lesson/Question";
 import type { Vector3 } from "../src/lesson/Scene";
 import { text } from "../src/corollary/Text";
 import { Add, Scale } from "../src/shapes/Arrows";
+import { InWords } from "../src/shapes/Place";
 import { AdvanceTo, Labels, Numbers, Panel, Put, Seeds } from "./Helpers";
 
 const steps = [-1, -0.4, 0, 0.3, 1];
@@ -125,21 +126,10 @@ describe("the questions of Theorem to corollary", () =>
     const Checks = (part: string) => Seeds(600).map(PoseCheck).filter(({ question }) => question.prompt.includes(part));
     const RightText = ({ question }: PosedQuestion) => question.answers[question.right]!.text;
 
-    it("ask three checks in two forms, and no form has the same right answer as its twin", () =>
-    {
-        for (const [part, answers] of [["program reports", ["No.", "Yes."]], ["somebody finds", ["It is open, until somebody proves it or the theorem again.", "The theorem is false."]], ["counts as negative", ["It fails for some triangles.", "It holds."]]] as const)
-        {
-            const right = Checks(part).map(RightText);
-            expect([...new Set(right)].sort()).toEqual(answers);
-            for (const answer of answers)
-                expect(right.filter((each) => each === answer).length).toBeGreaterThan(50);
-        }
-    });
-
     // The reference: arrows with these lengths exist exactly when the product of the lengths covers u · v.
     it("report numbers that clearly fit or clearly do not fit", () =>
     {
-        for (const posed of Checks("program reports"))
+        for (const posed of Checks("program reports that"))
         {
             const [u, v] = Split(posed.values);
             const [a, b, uv] = posed.question.prompt.match(/−?\d+\.?\d*/g)!.map((text) => Number(text.replace("−", "-"))) as [number, number, number];
@@ -152,21 +142,46 @@ describe("the questions of Theorem to corollary", () =>
         }
     });
 
-    it("count z as negative on arrows that break the rule, or on arrows without a z part", () =>
+    // The reference tries every pair of sides against the third one.
+    it("answer the check about three sides as the rule does", () =>
     {
+        const broken = new Set<string>();
+        for (const posed of Checks("reports a triangle"))
+        {
+            const [a, b, c] = posed.question.prompt.match(/sides ([\d.]+), ([\d.]+) and ([\d.]+)\./)!.slice(1).map((side) => Math.round(Number(side) * 10)) as [number, number, number];
+            const gaps = [a + b - c, a + c - b, b + c - a];
+            expect(gaps).not.toContain(0);
+            const fits = Math.min(...gaps) > 0;
+            expect(RightText(posed)).toBe(fits ? "The report can be right. It proves nothing about other triangles." : "The report is wrong. If it were right, the theorem would be false.");
+            const [first, second, third] = [a, b, c].sort((left, right) => left - right) as [number, number, number];
+            expect(posed.question.fact.startsWith(`The longest side is ${third / 10}, and the other two together are ${(first + second) / 10}. ${fits ? "The corollary allows this." : "The theorem gives the corollary"}`)).toBe(true);
+            expect(posed.question.fact.endsWith(`another triangle with the sides ${a / 10} and ${b / 10}.`)).toBe(true);
+            if (!fits)
+                broken.add(gaps[0]! < 0 ? "third" : "first");
+        }
+        expect(broken).toEqual(new Set(["third", "first"]));
+    });
+
+    it("answer the check about a negative z part as the count does", () =>
+    {
+        const found = [0, 0];
         for (const posed of Checks("counts as negative"))
         {
             const [u, v] = Split(posed.values);
             const counted = (w: Vector3) => Math.sqrt(w.x ** 2 + w.y ** 2 - w.z ** 2);
             const sides = [u, v, { x: u.x + v.x, y: u.y + v.y, z: u.z + v.z }].map(counted) as [number, number, number];
-            if (RightText(posed) === "It holds.")
-                expect([u.z, v.z, sides[2] < sides[0] + sides[1]]).toEqual([0, 0, true]);
-            else
-            {
-                expect(sides[2]).toBeGreaterThan(sides[0] + sides[1] + 0.0999);
-                expect(posed.question.fact).toContain(`u has length ${FormatNumber(sides[0])}, v has length ${FormatNumber(sides[1])} and u + v has length ${FormatNumber(sides[2])}.`);
-            }
+            const breaks = sides[2] > sides[0] + sides[1];
+            expect(Math.abs(sides[2] - sides[0] - sides[1])).toBeGreaterThan(0.04);
+            expect(posed.question.prompt).toContain(`u is ${InWords(u)} and v is ${InWords(v)}.`);
+            expect(RightText(posed)).toBe(breaks ? "Yes. These two arrows break the rule." : "No. These two arrows still obey the rule.");
+            expect(posed.question.fact).toBe(`u has length ${FormatNumber(sides[0])} and v has length ${FormatNumber(sides[1])}, together ${FormatNumber(sides[0] + sides[1])}. ` +
+                `u + v has length ${FormatNumber(sides[2])}. The picture still shows ordinary lengths.`);
+            // A z part of 0 would tell the answer without a count, and so would another side that breaks the rule.
+            expect(u.z * v.z).not.toBe(0);
+            expect(breaks || Math.max(...sides) * 2 <= sides[0] + sides[1] + sides[2]).toBe(true);
+            found[Number(breaks)]! += 1;
         }
+        expect(Math.min(...found)).toBeGreaterThan(50);
     });
 
     it("turn v to every side", () =>
@@ -197,7 +212,22 @@ describe("the lesson Theorem to corollary", () =>
         const before = [...lesson.RestValues()];
         lesson.Commit(0);
         expect(lesson.Values()).toEqual(before);
-        expect(Labels(lesson)).toEqual(["x", "y", "z", "u", "v", "u + v", "|u| + |v|"]);
+        expect(Labels(lesson).slice(0, 6)).toEqual(["x", "y", "z", "u", "v", "u + v"]);
+    });
+
+    it("counts z after a check as its question does", () =>
+    {
+        for (const seed of Seeds(100))
+        {
+            const review = new CorollaryLesson(5);
+            review.StartReview(seed, seed + 1);
+            const { prompt, answers, right } = review.Runner().OpenQuestion()!;
+            review.Commit(0);
+            const negative = prompt.includes("counts as negative");
+            expect(review.HypothesisHolds()).toBe(!negative);
+            if (negative)
+                expect(Numbers(review).includes("Corollary: ") && Numbers(review).includes(">")).toBe(answers[right]!.text.startsWith("Yes."));
+        }
     });
 
     it("measures both statements", () =>
@@ -264,7 +294,7 @@ describe("the lesson Theorem to corollary", () =>
         expect(panel).toContain("The side u + v has length 1.253. The other two sides together have length 0.9. This breaks the corollary too.");
         expect(panel).toContain("The picture still shows ordinary lengths. Only the numbers count z as negative.");
         expect(panel).toContain("The claim no longer promises this. The theorem is still true: here one axis counts as negative.");
-        expect(lesson.Banner()).toBe("“every axis counts as positive” is off. The claim promises nothing here.");
+        expect(lesson.Banner()).toBe("“every axis counts as positive” is off. The claim of the lesson promises nothing here.");
     });
 
     it.each([

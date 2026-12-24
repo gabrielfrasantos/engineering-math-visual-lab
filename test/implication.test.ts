@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ImplicationLesson } from "../src/implication/ImplicationLesson";
-import { PoseCheck, PosePrediction } from "../src/implication/Questions";
+import { PoseCheck } from "../src/implication/Checks";
+import { PosePrediction } from "../src/implication/Questions";
 import { BuildScene } from "../src/implication/Scene";
 import { Judge } from "../src/implication/Statements";
-import { Verdict } from "../src/lesson/Question";
-import { Locate, ToPoint } from "../src/shapes/Place";
+import { FormatNumber } from "../src/lesson/Format";
+import { type PosedQuestion, Verdict } from "../src/lesson/Question";
+import { InWords, Locate, type Place, ToPoint } from "../src/shapes/Place";
 import { AdvanceTo, Labels, Numbers, Panel, Put, Seeds } from "./Helpers";
 
 describe("the four statements", () =>
@@ -63,46 +65,105 @@ describe("the questions of If … then", () =>
         expect(question.answers[question.right]?.text).toBe("For some points, but not for all.");
     });
 
-    it("ask each direction with each radius and each answer", () =>
-    {
-        const checks = Seeds(1801).slice(1).map((seed) => PoseCheck(seed).question);
-        const endings = new Set(checks.map((question) => question.prompt.slice(question.prompt.indexOf("A point"))));
+    const Checks = (part: string) => Seeds(1800).map(PoseCheck).filter(({ question }) => question.prompt.includes(part));
+    const grid = Seeds(31).map((i) => (i - 15) / 10);
+    const points = grid.flatMap((x) => grid.flatMap((y) => grid.map((z) => ({ x, y, z }))));
 
-        expect(new Set(checks.map((question) => question.prompt)).size).toBe(18);
-        expect(endings.size).toBe(3);
-        expect(endings).not.toContain("A point is in the box. You do not see where. Is it in the ball?");
-        expect(new Set(checks.map((question) => question.right)).size).toBe(3);
-    });
-
-    it("mark the answer that a search over many points gives", () =>
+    // 0 for always, 1 for some points, 2 for never.
+    function Search(places: readonly Place[], hit: (place: Place) => boolean): number
     {
-        const grid = Seeds(31).map((i) => (i - 15) / 10);
-        const points = grid.flatMap((x) => grid.flatMap((y) => grid.map((z) => ({ x, y, z }))));
-        for (const seed of Seeds(12))
-            for (const { values, question } of [PosePrediction(seed), PoseCheck(seed)])
+        const hits = places.filter(hit).length;
+        expect(places.length).toBeGreaterThan(0);
+        return hits === places.length ? 0 : hits > 0 ? 1 : 2;
+    }
+
+    // The reference moves many points to the given distance.
+    it("answer the check about a distance as a search does", () =>
+    {
+        const directions = points.filter((point) => Math.hypot(point.x, point.y, point.z) > 0);
+        const seen = new Set<string>();
+        for (const { values, question } of Checks("from the centre. You do not see its direction"))
+        {
+            const given = Number(question.prompt.match(/A point is ([\d.]+) from/)![1]);
+            const radius = values[3]!;
+            const key = `${given} ${radius}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            const Move = (point: { x: number; y: number; z: number }) =>
             {
-                const places = points.map((point) => Locate(point, values[3]!));
-                const asksBall = question.prompt.endsWith("Is it in the ball?");
-                const outside = question.prompt.includes("A point is outside");
-                const given = places.filter((place) => (asksBall ? place.inBox : place.inBall) !== outside);
-                const hits = given.filter((place) => (asksBall ? place.inBall : place.inBox)).length;
-
-                expect(question.right).toBe(hits === given.length ? 0 : hits > 0 ? 1 : 2);
-            }
+                const factor = given / Math.hypot(point.x, point.y, point.z);
+                return Locate({ x: factor * point.x, y: factor * point.y, z: factor * point.z }, radius);
+            };
+            expect(question.right, key).toBe(Search(directions.map(Move), (place) => place.inBox));
+            expect(Locate(ToPoint(values), radius).distance).toBeCloseTo(given, 9);
+            if (question.right === 1)
+                expect(question.fact).toContain(`its x, y and z have only the size ${FormatNumber(Math.sqrt(given * given / 3))}, so it is in the box.`);
+            expect(question.fact.includes("so the point is in the ball")).toBe(given < radius);
+            expect(question.fact.includes("The point is outside the ball, so the claim says nothing")).toBe(given > radius && given < 1);
+            expect(question.answers.some((answer) => answer.misconception.startsWith("You used the inverse."))).toBe(given > radius && given < 1);
+            expect(question.answers[1]!.misconception.startsWith("You stopped at the claim.")).toBe(given > radius && given < 1);
+            for (const edge of [radius, 1, Math.sqrt(3)])
+                expect(Math.abs(given - edge)).toBeGreaterThan(0.06);
+        }
+        expect(seen.size).toBeGreaterThan(40);
     });
 
-    it("show a point that obeys the question, clear of every surface", () =>
+    // The reference takes every point of the grid with this largest size.
+    it("answer the check about the largest number as a search does", () =>
+    {
+        const asked = new Map(Checks("The largest size among").map((posed) => [posed.question.prompt, posed]));
+        expect(asked.size).toBeGreaterThan(20);
+        for (const { values, question } of asked.values())
+        {
+            const given = Number(question.prompt.match(/of a point is ([\d.]+)\./)![1]);
+            const radius = values[3]!;
+            const places = points.map((point) => Locate(point, radius)).filter((place) => Math.abs(place.reach - given) < 1e-9);
+            expect(question.right, question.prompt).toBe(Search(places, (place) => place.inBall));
+            expect(Locate(ToPoint(values), radius).reach).toBeCloseTo(given, 9);
+            const farthest = FormatNumber(Math.hypot(given, given, given));
+            if (question.right < 2)
+                expect(question.fact).toContain(question.right === 1 ? `it is ${farthest}: outside the ball.` : `The distance is then ${farthest}, and the ball ends at ${FormatNumber(radius)}.`);
+            expect(question.fact.includes("The contrapositive")).toBe(given > 1);
+            for (const distance of [given, given * Math.sqrt(3)])
+                expect(Math.abs(distance - radius)).toBeGreaterThan(0.05);
+        }
+    });
+
+    it("answer the check about the converse as the truth table does", () =>
+    {
+        for (const { values, question } of Checks("The converse of the claim"))
+        {
+            const place = Locate(ToPoint(values), values[3]!);
+            expect(question.prompt).toContain(`What does the point ${InWords(ToPoint(values))} show about the converse?`);
+            expect(question.right === 0).toBe(!Judge(place).converse);
+            expect(question.right === 2).toBe(!place.inBox);
+            expect(question.fact).toBe(`The largest size of its numbers is ${FormatNumber(place.reach)}, so it is ${place.inBox ? "in" : "outside"} the box. ` +
+                `Its distance is ${FormatNumber(place.distance)} and the radius is ${FormatNumber(values[3]!)}, so it is ${place.inBall ? "in" : "outside"} the ball.`);
+            const texts = question.answers.map((answer) => answer.misconception).join();
+            expect([texts.includes("You put the point in the ball"), texts.includes("You put the point outside the ball")]).toEqual([place.inBox && !place.inBall, place.inBall]);
+            expect([texts.includes("You put the point in the box"), texts.includes("You put the point outside the box")]).toEqual([!place.inBox, place.inBox]);
+        }
+    });
+
+    it("ask each check with each of its answers", () =>
+    {
+        const Rights = (asked: PosedQuestion[]) => [0, 1, 2].map((right) => asked.filter(({ question }) => question.right === right).length);
+        for (const part of ["You do not see its direction", "The largest size among", "The converse of the claim"])
+            for (const count of Rights(Checks(part)))
+                expect(count).toBeGreaterThan(120);
+    });
+
+    it("show in the prediction a point that breaks the converse, clear of every surface", () =>
     {
         for (const seed of Seeds(500))
-            for (const { values, question } of [PosePrediction(seed), PoseCheck(seed)])
-            {
-                const place = Locate(ToPoint(values), values[3]!);
-                expect(Math.abs(place.distance - values[3]!)).toBeGreaterThanOrEqual(0.0999);
-                expect(Math.abs(place.reach - 1)).toBeGreaterThanOrEqual(0.0499);
-                const { prompt } = question;
-                const expected = prompt.includes("is outside the box") ? [false, false] : prompt.includes("is in the ball.") ? [true, true] : [false, true];
-                expect([place.inBall, place.inBox]).toEqual(expected);
-            }
+        {
+            const { values } = PosePrediction(seed);
+            const place = Locate(ToPoint(values), values[3]!);
+            expect([place.inBall, place.inBox]).toEqual([false, true]);
+            expect(Math.abs(place.distance - values[3]!)).toBeGreaterThanOrEqual(0.0999);
+            expect(Math.abs(place.reach - 1)).toBeGreaterThanOrEqual(0.0499);
+        }
     });
 });
 
@@ -192,7 +253,7 @@ describe("the lesson If … then", () =>
         expect(Panel(lesson)).toContain("The point is in the ball: its distance is 1.2 and the radius is 1.3. It is outside the box: the walls are at 1.");
         expect(Panel(lesson)).toContain("The claim no longer promises this. The proposition is still true: this ball does not fit.");
         expect(Labels(lesson)).toContain("Counterexample");
-        expect(lesson.Banner()).toBe("“the ball fits” is off. The claim promises nothing here.");
+        expect(lesson.Banner()).toBe("“the ball fits” is off. The claim of the lesson promises nothing here.");
     });
 
     it("does not call an obeying point a proof", () =>

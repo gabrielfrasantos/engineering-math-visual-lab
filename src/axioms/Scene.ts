@@ -49,11 +49,12 @@ function AddMiss(scene: Scene, plane: Plane, end: Vector3): void
         scene.links.push({ from: end, to: { ...end, z: HeightAt(plane, end.x, end.y) }, radius: 0.015, look: "counterexample" });
 }
 
-export function BuildScene(arrows: Arrows, showResult: boolean): Scene
+export function BuildScene(arrows: Arrows, showResult: boolean, showPlane = true): Scene
 {
     const { plane, u, v, sum, multiple } = arrows;
     const scene = StartScene();
-    AddPlane(scene, plane);
+    if (showPlane)
+        AddPlane(scene, plane);
     AddArrow(scene, "u", u, 0.018, "input");
     AddArrow(scene, "v", v, 0.018, "input");
     if (!showResult)

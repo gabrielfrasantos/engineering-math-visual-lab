@@ -112,51 +112,63 @@ describe("the questions of Every and some", () =>
                 expect(Follows(RightOf(posed), MeaningOf(answer.text))).toBe(true);
     });
 
-    it("mark as the least what every other answer implies", () =>
+    const Checks = (part: string) => Seeds(900).map(PoseCheck).filter(({ question }) => question.prompt.includes(part));
+    const LimitOf = ({ question }: CornerQuestion) => Number(question.prompt.match(/(?:at most|farther than) ([\d.]+) from the centre\.”/)![1]);
+    const RightText = ({ question }: CornerQuestion) => question.answers[question.right]!.text;
+    const farthest = Math.sqrt(3);
+
+    it.each([
+        ["“Every point of the box is at most", (limit: number) => limit > farthest, "It is true. An argument about every point shows it.", "It is false. One point shows it."],
+        ["“Some point of the box is farther", (limit: number) => limit < farthest, "It is true. One point shows it.", "It is false. An argument about every point shows it."]
+    ] as const)("settle the claim %s by the corner", (claim, IsTrue, whenTrue, whenFalse) =>
     {
-        const asked = Seeds(300).map(PoseCheck).filter((posed) => posed.question.prompt.includes("What is the least"));
-        expect(asked.length).toBeGreaterThan(100);
+        const asked = Checks(claim).filter(({ question }) => question.prompt.endsWith("Is the claim true, and what shows it?"));
+        const found = [true, false].map((value) => asked.filter((posed) => IsTrue(LimitOf(posed)) === value));
+        for (const [posed, text] of [[found[0]!, whenTrue], [found[1]!, whenFalse]] as const)
+        {
+            expect(posed.length).toBeGreaterThan(80);
+            for (const each of posed)
+                expect(RightText(each)).toBe(text);
+        }
         for (const posed of asked)
         {
-            const { prompt, answers } = posed.question;
-            expect(prompt.includes("“Every point of the box is at most")).toBe(prompt.includes("prove it false?"));
-            expect(prompt.includes("“Some point of the box is farther")).toBe(prompt.includes("prove it true?"));
-            expect(Follows(RightOf(posed), AtLeastOne)).toBe(true);
-            for (const answer of answers)
-            {
-                expect(answer.text.endsWith(` farther than ${FormatNumber(posed.numbers.limit)}.`)).toBe(true);
-                expect(Follows(MeaningOf(answer.text), RightOf(posed))).toBe(true);
-            }
+            const limit = LimitOf(posed);
+            expect(Math.abs(limit - farthest)).toBeGreaterThan(0.05);
+            expect(posed.question.fact.startsWith(`The corner ${InWords(posed.numbers.corner)} is 1.732 from the centre, ${limit < farthest ? "farther than" : "within"} ${FormatNumber(limit)}.`)).toBe(true);
+            expect(posed.question.fact.includes("No point of the box is farther than a corner")).toBe(limit > farthest);
+            expect(posed.question.fact.includes("This one point")).toBe(limit < farthest);
+            expect(posed.numbers.radius).toBe(limit);
         }
     });
 
-    it("let one answer alone end a “some” claim", () =>
+    it("count the random points of the scene, and let one counterexample decide", () =>
     {
-        const asked = Seeds(300).map(PoseCheck).filter((posed) => posed.question.prompt.includes("“Some point of the box is outside the ball.”"));
-        expect(asked.length).toBeGreaterThan(50);
-        for (const { question } of asked)
-            question.answers.forEach((answer, i) => expect(Follows(MeaningOf(answer.text), Every)).toBe(i === question.right));
+        const asked = Checks("What do these points alone show?");
+        for (const posed of asked)
+        {
+            const { drawing, count } = posed.numbers;
+            const limit = LimitOf(posed);
+            const near = DrawPoints(drawing, count).filter(({ x, y, z }) => Math.hypot(x, y, z) <= limit + 1e-9).length;
+            expect(posed.question.prompt).toContain(`A computer drew ${count} random points of the box. ${near} of them are at most`);
+            expect(RightText(posed)).toBe(near < count ? "The claim is false." : "Neither. These points leave the claim open.");
+            expect(posed.numbers.radius).toBe(limit);
+            if (near < count)
+                expect(posed.question.fact).toBe(`Counterexamples among the ${count} points: ${count - near}. One is enough.`);
+            else
+                expect(posed.question.fact.endsWith(limit < farthest ? `farther than ${FormatNumber(limit)}. This one point ends the claim.` : "so an argument proves the claim.")).toBe(true);
+        }
+        expect(new Set(asked.map(LimitOf)).size).toBe(6);
     });
 
     it("state facts that agree with their numbers", () =>
     {
         for (const seed of Seeds(500))
-            for (const { numbers, question } of [PosePrediction(seed), PoseCheck(seed)])
+            for (const [{ numbers }, inBall] of [[PosePrediction(seed), true], [PoseCheck(seed), undefined]] as const)
             {
                 const place = Locate(numbers.corner, numbers.radius);
-                expect([place.reach, place.distance, place.inBall]).toEqual([1, CornerDistance(), true]);
+                expect([place.reach, place.distance, place.inBall]).toEqual([1, CornerDistance(), inBall ?? numbers.radius > farthest]);
                 expect(CountInBall(DrawPoints(numbers.drawing, numbers.count), 1.7)).toBe(numbers.count);
-                if (!question.prompt.includes("What is the least"))
-                    continue;
-                expect(place.distance - numbers.limit).toBeGreaterThan(0.03);
-                expect(question.fact.startsWith(`The corner ${InWords(numbers.corner)} is 1.732 from the centre.`)).toBe(true);
             }
-    });
-
-    it("draw each limit with each direction", () =>
-    {
-        // Eight limits in two directions, and three radii with four counts.
-        expect(new Set(Seeds(3001).slice(1).map((seed) => PoseCheck(seed).question.prompt)).size).toBe(28);
     });
 });
 
@@ -204,7 +216,9 @@ describe("the lesson Every and some", () =>
         for (const step of ["claim", "predict", "check"] as const)
         {
             AdvanceTo(lesson, step);
-            expect(lesson.Controls().filter((group) => group.visible).map((group) => group.title)).toEqual(["Ball"]);
+            // The ball of a check would show whether it reaches the corners.
+            expect(lesson.Controls().filter((group) => group.visible).map((group) => group.title)).toEqual(step === "check" ? [] : ["Ball"]);
+            expect(lesson.BuildScene(lesson.Values()).spheres.length).toBe(step === "check" ? 0 : 1);
             expect(Numbers(lesson)).toBe("Points: hidden");
         }
         lesson.Commit(0);
@@ -285,6 +299,23 @@ describe("the lesson Every and some", () =>
         expect(Numbers(lesson)).toContain("Distance 1.732.");
         expect(Numbers(lesson)).not.toContain("here");
         expect(lesson.RestValues()).toEqual([0.3, 0.2, 0.4, ...lesson.Values().slice(3)]);
+    });
+
+    it("shows after a check the ball of its claim, and the points that the question counted", () =>
+    {
+        for (const seed of Seeds(200))
+        {
+            const review = new QuantifierLesson(5);
+            review.StartReview(seed, seed + 1);
+            const { prompt } = review.Runner().OpenQuestion()!;
+            review.Commit(0);
+            const limit = Number(prompt.match(/(?:at most|farther than) ([\d.]+) from the centre/)![1]);
+            expect(review.Values()[3]).toBe(limit);
+            expect(review.HypothesisHolds()).toBe(limit > Math.sqrt(3));
+            const counted = prompt.match(/drew (\d+) random points of the box\. (\d+) of them/);
+            if (counted)
+                expect(Numbers(review)).toContain(`Random: ${counted[2]} of ${counted[1]} in the ball`);
+        }
     });
 
     it("computes the corner of its embedded use", () =>

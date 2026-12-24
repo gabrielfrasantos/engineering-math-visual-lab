@@ -124,7 +124,9 @@ export abstract class Lesson
 
     Banner(): string
     {
-        return this.hypothesisHolds ? "" : "“" + this.text.breaking.hypothesis + "” is off. The claim promises nothing here.";
+        if (this.hypothesisHolds || this.runner.OpenQuestion() !== undefined)
+            return "";
+        return "“" + this.text.breaking.hypothesis + "” is off. The claim of the lesson promises nothing here.";
     }
 
     // Where a move starts when the result was hidden before.
@@ -230,7 +232,7 @@ export abstract class Lesson
         {
             this.StartOver(this.check.question.seed);
             this.completed = mark.completed;
-            return mark.step === "claim";
+            return mark.step === "claim" || mark.step === "complete";
         }
 
         this.prediction = prediction;
@@ -289,7 +291,10 @@ export abstract class Lesson
         if (step === "predict" || step === "test")
             this.values = [...this.prediction.values];
         else if (step === "check" || step === "complete")
+        {
             this.values = [...this.check.values];
+            this.hypothesisHolds = this.check.breaks !== true;
+        }
         else
             this.values = [...this.neutral];
     }

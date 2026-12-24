@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AxiomsLesson } from "../src/axioms/AxiomsLesson";
 import { EndOn, HeightAt, IsOn, Miss } from "../src/axioms/Plane";
 import { PoseCheck, PosePrediction } from "../src/axioms/Questions";
-import { Verdict } from "../src/lesson/Question";
+import { type PosedQuestion, Verdict } from "../src/lesson/Question";
+import { FormatNumber } from "../src/lesson/Format";
 import type { Vector3 } from "../src/lesson/Scene";
 import { Add, Scale } from "../src/shapes/Arrows";
 import { AdvanceTo, Labels, Numbers, Panel, Put, Seeds } from "./Helpers";
@@ -84,28 +85,63 @@ describe("the questions of Axioms and definitions", () =>
         }
     });
 
-    it("ask three different checks", () =>
+    const Checks = (part: string) => Seeds(900).map(PoseCheck).filter(({ question }) => question.prompt.includes(part));
+    const RightText = ({ question }: PosedQuestion) => question.answers[question.right]!.text;
+    const ArrowsIn = (text: string) => [...text.matchAll(/\((−?[\d.]+), (−?[\d.]+), (−?[\d.]+)\)/g)].map((match) => match.slice(1).map((number) => Number(number.replace("−", "-"))) as [number, number, number]);
+
+    // The reference: the plane through the ends of u, of v and of the point over u + v contains the origin exactly when the three arrows span no volume.
+    it("answer the check about a sum as the volume does", () =>
     {
-        const prompts = new Set(Seeds(300).slice(1).map((seed) => PoseCheck(seed).question.prompt));
-        expect(prompts.size).toBe(3);
+        const asked = Checks("both end on a plane");
+        for (const posed of asked)
+        {
+            const { prompt, fact } = posed.question;
+            const [u, v] = ArrowsIn(prompt) as [[number, number, number], [number, number, number]];
+            const [x, y, height] = prompt.match(/u \+ v ends at x = (−?[\d.]+) and y = (−?[\d.]+)\. The plane has height (−?[\d.]+) there/)!.slice(1).map((number) => Number(number.replace("−", "-"))) as [number, number, number];
+            expect(x).toBeCloseTo(u[0] + v[0], 9);
+            expect(y).toBeCloseTo(u[1] + v[1], 9);
+            const volume = u[0] * (v[1] * height - v[2] * y) - u[1] * (v[0] * height - v[2] * x) + u[2] * (v[0] * y - v[1] * x);
+            const onPlane = Math.abs(volume) < 1e-9;
+            expect(onPlane || Math.abs(volume) > 0.05).toBe(true);
+            expect(RightText(posed)).toBe(onPlane ? "Yes. So the plane contains the origin." : "No. So the plane misses the origin.");
+            const atOrigin = posed.values[7]!;
+            expect(u[2] + v[2] - height).toBeCloseTo(atOrigin, 9);
+            expect(fact).toBe(`u + v ends at height ${FormatNumber(u[2])} + ${FormatNumber(v[2])} = ${FormatNumber(u[2] + v[2])}. The plane has height ${FormatNumber(height)} there. ` +
+                (onPlane ? "They are equal, so the height of the plane at the origin is 0." : `u and v each bring the height ${FormatNumber(atOrigin)} of the plane at the origin. The plane has it once.`));
+        }
+        expect(asked.length).toBeGreaterThan(200);
+    });
+
+    // The reference puts the origin in the equation.
+    it("answer the check about an equation as the origin does", () =>
+    {
+        const asked = Checks("A plane holds the points with");
+        for (const posed of asked)
+        {
+            const [, climbX, climbY, left, right] = posed.question.prompt.match(/with ([\d.]+) · x − ([\d.]+) · y \+ ([\d.]+) = z \+ ([\d.]+)\./)!.map(Number) as [number, number, number, number, number];
+            expect([climbX, -climbY]).toEqual([posed.values[5], posed.values[6]]);
+            expect(RightText(posed)).toBe(left === right ? "Yes. It contains the origin." : "No. It does not contain the origin.");
+            expect(posed.values[7]).toBeCloseTo(left - right, 9);
+            expect(posed.question.fact).toContain(`= ${FormatNumber(left - right)}. The plane ${left === right ? "contains" : "misses"} the origin.`);
+        }
+        expect(asked.length).toBeGreaterThan(200);
     });
 
     // The reference tries the multiple that the scene shows, on the set that the prompt describes.
-    it("say no only when a multiple of an arrow leaves the set", () =>
+    it("answer the check about a multiple as the set does", () =>
     {
-        for (const seed of Seeds(300).slice(1))
+        for (const [part, Holds] of [["at height 0 or more", ([, , z]: number[]) => z! >= -1e-9], ["where x and y lie from −1 to 1", ([x, y]: number[]) => Math.abs(x!) <= 1 + 1e-9 && Math.abs(y!) <= 1 + 1e-9]] as const)
         {
-            const { values, question } = PoseCheck(seed);
-            const [ux, uy, , , c, climbX, climbY] = values as [number, number, number, number, number, number, number];
-            const height = climbX * ux + climbY * uy;
-            const onPiece = (x: number, y: number) => Math.abs(x) <= 1 && Math.abs(y) <= 1;
-            const right = question.answers[question.right]!.text;
-            if (question.prompt.includes("the piece"))
-                expect([onPiece(ux, uy), onPiece(c * ux, c * uy), right]).toEqual([true, false, "No. A multiple of one of its arrows leaves it."]);
-            else if (question.prompt.includes("height 0 or more"))
-                expect([height >= 0, c * height >= 0, right]).toEqual([true, false, "No. A multiple of one of its arrows leaves it."]);
-            else
-                expect(right).toBe("Every arrow of the plane is an arrow of space.");
+            const asked = Checks(part);
+            for (const posed of asked)
+            {
+                const [u] = ArrowsIn(posed.question.prompt) as [[number, number, number]];
+                const c = Number(posed.question.prompt.match(/Does (−?[\d.]+) · u/)![1]!.replace("−", "-"));
+                expect([Holds(u), posed.values[4]]).toEqual([true, c]);
+                expect(RightText(posed)).toBe(Holds(u.map((value) => c * value)) ? "No. This multiple stays in the part." : "Yes. This multiple leaves the part.");
+                expect(posed.question.fact).toContain(Holds(u.map((value) => c * value)) ? ", in the part. The part is still no vector space" : ", outside the part. A vector space");
+            }
+            expect(asked.length).toBeGreaterThan(100);
         }
     });
 });
@@ -116,7 +152,7 @@ describe("a saved round of Axioms and definitions", () =>
     {
         const lesson = new AxiomsLesson(5);
         lesson.Repeat(2);
-        expect([lesson.Mark().prediction.fingerprint, lesson.Mark().check.fingerprint]).toEqual([1628936718, 2083126917]);
+        expect([lesson.Mark().prediction.fingerprint, lesson.Mark().check.fingerprint]).toEqual([1628936718, 727654945]);
     });
 });
 
@@ -134,11 +170,29 @@ describe("the lesson Axioms and definitions", () =>
         {
             AdvanceTo(lesson, step);
             expect(Numbers(lesson)).toBe("u + v and c · u: hidden");
-            expect(Labels(lesson)).toEqual(["x", "y", "z", "plane", "u", "v"]);
+            expect(Labels(lesson)).toEqual(step === "check" ? ["x", "y", "z", "u", "v"] : ["x", "y", "z", "plane", "u", "v"]);
             expect(lesson.Controls().some((group) => group.visible)).toBe(false);
         }
         lesson.Commit(0);
-        expect(Labels(lesson)).toEqual(["x", "y", "z", "plane", "u", "v", "u + v", "c · u"]);
+        expect(Labels(lesson).slice(0, 8)).toEqual(["x", "y", "z", "plane", "u", "v", "u + v", "c · u"]);
+    });
+
+    it("shows after a check the plane of the question", () =>
+    {
+        const found = new Set<boolean>();
+        for (const seed of Seeds(200))
+        {
+            const review = new AxiomsLesson(5);
+            review.StartReview(seed, seed + 1);
+            const { prompt, answers, right } = review.Runner().OpenQuestion()!;
+            review.Commit(0);
+            const misses = answers[right]!.text.includes("origin") && answers[right]!.text.startsWith("No.");
+            found.add(misses);
+            expect(review.HypothesisHolds(), prompt).toBe(!misses);
+            expect(Numbers(review).startsWith("u + v: misses the plane by"), prompt).toBe(misses);
+            expect(Labels(review).includes("Counterexample")).toBe(misses);
+        }
+        expect(found.size).toBe(2);
     });
 
     it("moves nothing that the learner saw before the answer", () =>
@@ -192,7 +246,7 @@ describe("the lesson Axioms and definitions", () =>
         expect(Labels(lesson)).toContain("Counterexample");
         expect(Panel(lesson)).toContain("u + v ends at height 1.9. The plane is at height 1.4 there. The sum misses it by 0.5.");
         expect(Panel(lesson)).toContain("The claim no longer promises this. The proposition is still true: this plane misses the origin.");
-        expect(lesson.Banner()).toBe("“the plane contains the origin” is off. The claim promises nothing here.");
+        expect(lesson.Banner()).toBe("“the plane contains the origin” is off. The claim of the lesson promises nothing here.");
     });
 
     it("shows a counterexample for every setting of the broken plane", () =>

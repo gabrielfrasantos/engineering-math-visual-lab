@@ -1,6 +1,6 @@
 import { MarkCounterexample, type Scene, StartScene, type Vector3, type View } from "../lesson/Scene";
 import { Locate } from "../shapes/Place";
-import { AddBallAndBox, AddPath, AddPoint } from "../shapes/Scene";
+import { AddBall, AddBox, AddPath, AddPoint } from "../shapes/Scene";
 
 const dotRadius = 0.028;
 
@@ -21,10 +21,12 @@ function AddRandomPoints(scene: Scene, points: readonly Vector3[], radius: numbe
     }
 }
 
-export function BuildScene(point: Vector3, radius: number, randomPoints: readonly Vector3[], showPoints: boolean): Scene
+export function BuildScene(point: Vector3, radius: number, randomPoints: readonly Vector3[], showPoints: boolean, showBall = true): Scene
 {
     const scene = StartScene();
-    AddBallAndBox(scene, radius);
+    AddBox(scene);
+    if (showBall)
+        AddBall(scene, radius);
     if (!showPoints)
         return scene;
 

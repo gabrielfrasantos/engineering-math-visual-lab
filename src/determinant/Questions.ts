@@ -64,7 +64,10 @@ function DrawTriangular(random: Random): Triangular
     const size = () => Pick(random, [0.5, 1, 1.5, 2, 3]);
     const slant = () => Pick(random, [-2, -1, 1, 2]);
     const diagonal: Triangular["diagonal"] = [size(), size(), size()];
-    diagonal[Pick(random, [0, 1, 2] as const)] *= -1;
+    const first = random.Below(3);
+    const minusSigns = Pick(random, [1, 2, 2, 3]);
+    for (let i = 0; i < minusSigns; ++i)
+        diagonal[(first + i) % 3]! *= -1;
     return { diagonal, upper: slant(), lower: slant() };
 }
 
@@ -125,7 +128,15 @@ export function PosePrediction(seed: number): PosedQuestion
     };
 }
 
-// "What are the volume factor and the orientation?" The determinant is always negative.
+// Why the opposite orientation is wrong.
+function SignMisconception(minusSigns: number): string
+{
+    if (minusSigns === 1)
+        return "You ignored the minus sign.";
+    return minusSigns === 2 ? "You let one minus sign decide. Two minus signs cancel." : "You let the three minus signs cancel. Two cancel, and one stays.";
+}
+
+// "What are the volume factor and the orientation?" The number of minus signs on the diagonal decides the orientation.
 export function PoseCheck(seed: number): PosedQuestion
 {
     const numbers = DrawNumbers(seed, DrawTriangular, IsClearTriangular, fixedTriangular);
@@ -133,11 +144,13 @@ export function PoseCheck(seed: number): PosedQuestion
     const determinant = Determinant(map);
     const size = FormatNumber(Math.abs(determinant));
     const trace = Trace(numbers);
+    const minusSigns = numbers.diagonal.filter((entry) => entry < 0).length;
+    const [orientation, opposite] = determinant < 0 ? ["Inside out.", "Not inside out."] : ["Not inside out.", "Inside out."];
 
     const answers = Shuffle([
-        { text: `Factor ${size}. Inside out.`, misconception: "" },
-        { text: `Factor ${FormatNumber(determinant)}. Inside out.`, misconception: "You kept the minus sign. A volume is never negative." },
-        { text: `Factor ${size}. Not inside out.`, misconception: "You ignored the minus sign." },
+        { text: `Factor ${size}. ${orientation}`, misconception: "" },
+        { text: `Factor −${size}. Inside out.`, misconception: determinant < 0 ? "You kept the minus sign. A volume is never negative." : "You let one minus sign decide. Two minus signs cancel, and a volume is never negative." },
+        { text: `Factor ${size}. ${opposite}`, misconception: SignMisconception(minusSigns) },
         { text: `Factor ${FormatNumber(Math.abs(trace))}. ${trace < 0 ? "Inside out." : "Not inside out."}`, misconception: "You added the diagonal. The factors multiply." }
     ], seed);
     return {
@@ -148,7 +161,7 @@ export function PoseCheck(seed: number): PosedQuestion
             answers,
             right: RightAnswer(answers),
             fact: `Everything below the diagonal is zero, so the determinant is the product of the diagonal: ${numbers.diagonal.map(InProduct).join(" × ")} = ${FormatNumber(determinant)}.` +
-                " Its size is the volume factor. Its minus sign turns space inside out."
+                " Its size is the volume factor. " + (determinant < 0 ? "Its minus sign turns space inside out." : "It is positive, so the map does not turn space inside out.")
         }
     };
 }

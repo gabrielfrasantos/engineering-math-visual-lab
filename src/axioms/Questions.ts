@@ -2,9 +2,10 @@ import { DrawNumbers, fixedNumbers, Pick } from "../lesson/Draw";
 import { FormatNumber } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
+import type { Vector3 } from "../lesson/Scene";
 import { Add, Scale } from "../shapes/Arrows";
 import { InWords } from "../shapes/Place";
-import { EndOn, type Plane } from "./Plane";
+import { EndOn, HeightAt, type Plane } from "./Plane";
 
 interface Numbers
 {
@@ -19,7 +20,6 @@ const smallestHeight = 0.2;
 const smallestSpread = 0.3;
 const rounding = 1e-9;
 const restingC = -0.5;
-const leaves = "No. A multiple of one of its arrows leaves it.";
 
 const fallback: Numbers = { plane: { climbX: 0.5, climbY: -0.5, atOrigin: 0 }, u: [0.8, -0.2], v: [0.2, -0.6] };
 
@@ -45,7 +45,7 @@ function IsClear(numbers: Numbers): boolean
 
 function ToPosed({ plane, u, v }: Numbers, c: number, seed: number, prompt: string, answers: Answer[], fact: string): PosedQuestion
 {
-    return { values: [...u, ...v, c, plane.climbX, plane.climbY, plane.atOrigin], question: { seed, prompt, answers, right: RightAnswer(answers), fact } };
+    return { values: [...u, ...v, c, plane.climbX, plane.climbY, plane.atOrigin], question: { seed, prompt, answers, right: RightAnswer(answers), fact }, breaks: plane.atOrigin !== 0 };
 }
 
 export const startValues: readonly number[] = ToPosed(fallback, restingC, fixedNumbers, "", [], "").values;
@@ -65,41 +65,85 @@ export function PosePrediction(seed: number): PosedQuestion
     ], fact);
 }
 
-function AskAxiom(numbers: Numbers, seed: number): PosedQuestion
+// Tells whether the plane contains the origin. The arrows end on it, also when it does not.
+function DrawHeight(random: Random): number
 {
+    return random.Below(2) === 0 ? 0 : Pick(random, [0.2, 0.3, 0.4, 0.5]);
+}
+
+function Raise(numbers: Numbers, atOrigin: number): Numbers
+{
+    return { ...numbers, plane: { ...numbers.plane, atOrigin } };
+}
+
+// The plane keeps this sum only when it contains the origin.
+function AskSum(drawn: Numbers, seed: number, random: Random): PosedQuestion
+{
+    const numbers = Raise(drawn, DrawHeight(random));
+    const { plane } = numbers;
     const { u, v } = Ends(numbers);
-    return ToPosed(numbers, restingC, seed, "The plane contains the origin. In space, the axiom u + v = v + u holds. What shows that it holds on the plane too?", [
-        { text: "100 random pairs of arrows of the plane obey it.", misconception: "You treated examples as a proof." },
-        { text: "Every arrow of the plane is an arrow of space.", misconception: "" },
-        { text: "The plane contains the origin.", misconception: "You used the hypothesis where the axiom does not need it. The axiom holds for every pair of arrows, on any plane." }
-    ], `What holds for every arrow of space holds for the arrows of the plane. Here, u + v and v + u both end at ${InWords(Add(u, v))}.`);
+    const sum = Add(u, v);
+    const holds = plane.atOrigin === 0;
+    const [height, reached] = [HeightAt(plane, sum.x, sum.y), sum.z].map((z) => FormatNumber(z));
+    const prompt = `u to ${InWords(u)} and v to ${InWords(v)} both end on a plane. u + v ends at x = ${FormatNumber(sum.x)} and y = ${FormatNumber(sum.y)}. The plane has height ${height} there. Does u + v end on the plane?`;
+    return ToPosed(numbers, restingC, seed, prompt, [
+        { text: "Yes. So the plane contains the origin.", misconception: holds ? "" : "You did not add the heights of u and v." },
+        { text: "No. So the plane misses the origin.", misconception: holds ? "You did not add the heights of u and v." : "" },
+        { text: "Yes. Every plane keeps its sums.", misconception: "You forgot the hypothesis. Only a plane that contains the origin keeps each sum." }
+    ], `u + v ends at height ${FormatNumber(u.z)} + ${FormatNumber(v.z)} = ${reached}. The plane has height ${height} there. ` +
+        (holds ? "They are equal, so the height of the plane at the origin is 0." : `u and v each bring the height ${FormatNumber(plane.atOrigin)} of the plane at the origin. The plane has it once.`));
 }
 
-function AskPiece(numbers: Numbers, seed: number): PosedQuestion
+// The plane contains the origin only when both constants are equal.
+function AskEquation(drawn: Numbers, seed: number, random: Random): PosedQuestion
 {
-    const { u } = Ends(numbers);
-    const c = 2;
-    const edge = FormatNumber(pieceEdge);
-    return ToPosed(numbers, c, seed, `Take only the piece of the plane where x and y lie from −${edge} to ${edge}. It contains the origin. Is this piece a vector space of its own?`, [
-        { text: "Yes. It contains the origin.", misconception: "You used the claim for a piece. The claim speaks of a whole plane." },
-        { text: "Yes. It is a part of a vector space.", misconception: "You treated every part of a vector space as a vector space." },
-        { text: leaves, misconception: "" }
-    ], `u ends at ${InWords(u)}, on the piece. ${c} · u ends at ${InWords(Scale(c, u))}: its x is more than ${edge}.`);
+    const numbers = Raise(drawn, DrawHeight(random));
+    const { climbX, climbY, atOrigin } = numbers.plane;
+    // Large enough for a plus sign on both sides.
+    const left = (6 + random.Below(4)) / 10;
+    const right = left - atOrigin;
+    const holds = atOrigin === 0;
+    const prompt = `A plane holds the points with ${FormatNumber(climbX)} · x − ${FormatNumber(-climbY)} · y + ${FormatNumber(left)} = z + ${FormatNumber(right)}. Is this plane a vector space of its own?`;
+    return ToPosed(numbers, restingC, seed, prompt, [
+        { text: "Yes. It contains the origin.", misconception: holds ? "" : "You did not put x = y = z = 0 in the equation." },
+        { text: "Yes. Every plane is a vector space.", misconception: "You forgot the hypothesis. The plane must contain the origin." },
+        { text: "No. It does not contain the origin.", misconception: holds ? "You saw the extra numbers, but they cancel." : "" }
+    ], `With x = 0 and y = 0, the equation gives z = ${FormatNumber(left)} − ${FormatNumber(right)} = ${FormatNumber(atOrigin)}. The plane ${holds ? "contains" : "misses"} the origin.`);
 }
 
-function AskUpperPart(numbers: Numbers, seed: number): PosedQuestion
+interface Part
+{
+    words: string;
+    Holds(arrow: Vector3): boolean;
+    leaving: string;
+}
+
+const upperPart: Part = { words: "at height 0 or more", Holds: ({ z }) => z >= -rounding, leaving: "A negative number shows it." };
+const piece: Part = {
+    words: `where x and y lie from −${FormatNumber(pieceEdge)} to ${FormatNumber(pieceEdge)}`,
+    Holds: ({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) <= pieceEdge + rounding,
+    leaving: "The number 2 shows it."
+};
+
+// Neither part is a vector space. The question is whether this one multiple shows it.
+function AskMultiple(numbers: Numbers, seed: number, random: Random): PosedQuestion
 {
     const { u } = Ends(numbers);
-    const c = -1;
-    return ToPosed(numbers, c, seed, "Take only the part of the plane at height 0 or more. It contains the origin. The sum of two of its arrows never leaves it. Is this part a vector space of its own?", [
-        { text: leaves, misconception: "" },
-        { text: "Yes. It contains the origin.", misconception: "You used the claim for a part. The claim speaks of a whole plane." },
-        { text: "Yes. Its sums stay in it, so its multiples do too.", misconception: "You forgot the negative numbers." }
-    ], `u ends at height ${FormatNumber(u.z)}. ${FormatNumber(c)} · u ends at height ${FormatNumber(c * u.z)}, below 0.`);
+    const part = Pick(random, [upperPart, piece]);
+    const c = Pick(random, part === piece ? [-1.5, -1.2, 1.2, 1.5] : [-2, -1, -0.5, 0.5, 1.5, 2]);
+    const multiple = Scale(c, u);
+    const stays = part.Holds(multiple);
+    const prompt = `Take only the part of the plane ${part.words}. It contains the origin and u, which ends at ${InWords(u)}. Does ${FormatNumber(c)} · u show that this part is not a vector space?`;
+    return ToPosed(numbers, c, seed, prompt, [
+        { text: "Yes. This multiple leaves the part.", misconception: stays ? "You did not check where the multiple ends." : "" },
+        { text: "No. This multiple stays in the part.", misconception: stays ? "" : "You did not check where the multiple ends." },
+        { text: "No. The part contains the origin, so it is a vector space.", misconception: "You used the claim for a part. The claim speaks of a whole plane." }
+    ], `${FormatNumber(c)} · u ends at ${InWords(multiple)}, ${stays ? "in" : "outside"} the part. ` +
+        (stays ? `The part is still no vector space, but this multiple does not show it. ${part.leaving}` : "A vector space keeps every multiple."));
 }
 
 export function PoseCheck(seed: number): PosedQuestion
 {
-    const ask = Pick(new Random(Opposite(seed)), [AskAxiom, AskPiece, AskUpperPart]);
-    return ask(DrawNumbers(seed, Draw, IsClear, fallback), seed);
+    const random = new Random(Opposite(seed));
+    return Pick(random, [AskSum, AskEquation, AskMultiple])(DrawNumbers(seed, Draw, IsClear, fallback), seed, random);
 }

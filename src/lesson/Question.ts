@@ -21,6 +21,8 @@ export interface PosedQuestion
 {
     values: number[];
     question: Question;
+    // True when the values break the hypothesis of the lesson. The scene shows this only after the answer.
+    breaks?: boolean;
 }
 
 export function RightAnswer(answers: readonly Answer[]): number

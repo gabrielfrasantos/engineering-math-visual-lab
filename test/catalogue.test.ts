@@ -20,10 +20,10 @@ describe("the catalogue", () =>
     });
 });
 
-describe("a record of the desktop version", () =>
+describe("a saved record", () =>
 {
-    // The fingerprints that the desktop version wrote for seed 2. A change here restarts the lessons of every learner.
-    it.each([[0, 243830442, 1684141253], [1, 1733863909, 1026608159], [4, 3455378178, 627255806]])("still fits lesson %i", (index, prediction, check) =>
+    // For seed 2: the prediction that the desktop version wrote, and the check since its numbers decide the answer. A change here restarts the lessons of every learner.
+    it.each([[0, 243830442, 3336347295], [1, 1733863909, 752913866], [4, 3455378178, 3527061557]])("still fits lesson %i", (index, prediction, check) =>
     {
         const lesson = Lesson(index);
         lesson.Repeat(2);
@@ -105,9 +105,26 @@ describe.each(names)("the lesson %s", (_, index) =>
         const claim = [Labels(lesson), Numbers(lesson)];
         Walk(lesson, 0, () =>
         {
-            if (lesson.Runner().OpenQuestion() !== undefined)
+            if (lesson.Runner().Current() === "predict")
                 expect([Labels(lesson), Numbers(lesson)]).toEqual(claim);
         });
+    });
+
+    // A check can hide a part that would show its answer. What it hides must not depend on the answer.
+    it("shows the same parts during each check, and says nothing about the hypothesis", () =>
+    {
+        const lesson = Lesson(index);
+        const claim = [Labels(lesson), Numbers(lesson)] as const;
+        const shown = Seeds(100).map((seed) =>
+        {
+            const review = Lesson(index);
+            review.StartReview(seed, seed + 1);
+            expect(review.Banner()).toBe("");
+            expect(claim[0]).toEqual(expect.arrayContaining(Labels(review)));
+            expect(Numbers(review)).toBe(claim[1]);
+            return JSON.stringify([Labels(review), review.Controls().map((group) => group.visible)]);
+        });
+        expect(new Set(shown).size).toBe(1);
     });
 
     it("survives a new start at each step", () =>
@@ -140,7 +157,10 @@ describe.each(names)("the lesson %s", (_, index) =>
         for (const each of damaged)
         {
             const resumed = Lesson(index, 99);
-            expect(resumed.Resume(each)).toBe(false);
+            // The round was over, so the learner loses nothing.
+            expect(resumed.Resume(each)).toBe(true);
+            expect([resumed.Runner().Current(), resumed.Completed()]).toEqual(["claim", true]);
+            expect(resumed.Resume({ ...each, step: "check" })).toBe(false);
             expect([resumed.Runner().Current(), resumed.Completed()]).toEqual(["claim", true]);
         }
     });
@@ -159,6 +179,25 @@ describe.each(names)("the lesson %s", (_, index) =>
         expect(lesson.Mark().prediction).toEqual(prediction);
         expect(lesson.Mark().check).toBeDefined();
         expect(check.chosen).toBeUndefined();
+    });
+
+    // The words of a question without its numbers. A learner who remembers them must still not know the answer.
+    it("lets the numbers decide the right answer of each check", () =>
+    {
+        const Words = (text: string) => text.replace(/−?\d+(\.\d+)?/g, "#");
+        const rightAnswers = new Map<string, string[]>();
+        for (const seed of Seeds(900))
+        {
+            const review = Lesson(index);
+            review.StartReview(seed, seed + 1);
+            const { prompt, answers, right } = review.Runner().OpenQuestion()!;
+            rightAnswers.set(Words(prompt), [...(rightAnswers.get(Words(prompt)) ?? []), Words(answers[right]!.text)]);
+        }
+        for (const [words, given] of rightAnswers)
+        {
+            const most = Math.max(...given.map((answer) => given.filter((each) => each === answer).length));
+            expect(most / given.length, words).toBeLessThan(0.67);
+        }
     });
 
     it("never asks the same question twice in a row", () =>

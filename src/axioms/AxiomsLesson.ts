@@ -45,7 +45,7 @@ export class AxiomsLesson extends Lesson
             { ...arrow, title: "Arrow v" },
             { title: "Number", names: ["c"], minimum: -2, maximum: 2, step: 0.1, matrix: false, visible },
             { title: "Climb of the plane along", names: ["x", "y"], minimum: -steepestClimb, maximum: steepestClimb, step: 0.1, matrix: false, visible },
-            { title: "Height of the plane at the origin", names: ["z"], minimum: holds ? 0 : smallestHeight, maximum: holds ? 0 : largestHeight, step: 0.1, matrix: false, visible: !holds }
+            { title: "Height of the plane at the origin", names: ["z"], minimum: holds ? 0 : smallestHeight, maximum: holds ? 0 : largestHeight, step: 0.1, matrix: false, visible: visible && !holds }
         ];
     }
 
@@ -65,7 +65,8 @@ export class AxiomsLesson extends Lesson
 
     override BuildScene(shown: readonly number[]): Scene
     {
-        return BuildScene(ToArrows(shown), this.ShowsResult());
+        // The plane of a check would show whether it contains the origin.
+        return BuildScene(ToArrows(shown), this.ShowsResult(), this.Runner().Current() !== "check");
     }
 
     override RestValues(): readonly number[]
