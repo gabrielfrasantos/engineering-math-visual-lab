@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const recordKey = "engineering-math-visual-lab-progress";
-const titles = ["If … then", "Every and some", "Determinant"];
+const titles = ["If … then", "Every and some", "Axioms and definitions", "Determinant"];
 const errors: string[] = [];
 
 test.beforeEach(async ({ page }) =>

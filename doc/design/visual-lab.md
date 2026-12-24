@@ -109,14 +109,15 @@ The app starts with two tracks. The *control* and *signals* tracks follow, and u
 |---------------------------|----------------------|--------------------------------------------------------------------------------------|--------------------------------------|---------------------------------------------------------|
 | F1 If … then              | Proposition          | If a point is in the ball, it is in the box                                          | The ball fits in the box             | A point in the ball and outside the box                 |
 | F2 Every and some         | Proposition          | Every point of the box is in the ball                                                | The ball reaches the box corners     | One corner outside the ball: a counterexample           |
-| F3 Axioms and definitions | Axioms, definition   | A plane through the origin is a vector space of its own                              | The plane contains the origin        | Two arrows on the plane whose sum leaves the plane      |
+| F3 Axioms and definitions | Proposition          | A plane through the origin is a vector space of its own                              | The plane contains the origin        | Two arrows on the plane whose sum leaves the plane      |
 | F4 Theorem to corollary   | Theorem, corollary   | (u·v)² ≤ (u·u)(v·v), so one side of a triangle is never longer than the other two    | Every axis counts as positive        | One axis counts as negative, and the inequality fails   |
 | F5 Three ways to prove    | Lemma                | If two different recipes reach the same point, a recipe that is not all zero reaches zero | The two recipes are different    | The closed loop shrinks to nothing                      |
 
 F1 also shows three neighbours of the claim: the converse, the inverse and the contrapositive. Only the
 contrapositive is always equivalent to the claim. F1 hides the point while a question is open, because the place of the
 point gives the answer away. F2 uses the same ball and box. Its random points all agree with the claim, and one corner
-does not. F5 proves its one claim directly, by contrapositive and by contradiction.
+does not. F3 teaches what a definition, an axiom and a proposition are. Its claim is a proposition: the plane passes the
+definition of a vector space. F5 proves its one claim directly, by contrapositive and by contradiction.
 A *recipe* is the app's word for a set of weights in a linear combination. F5 introduces the formal term.
 
 **Track 1 final problem.** The app states a false claim: "Any three arrows reach every point in space." The learner:
@@ -173,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Three lessons in full
+### Part E — Four lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -221,6 +222,22 @@ The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
 The learner chooses how many random points the scene shows and can draw new ones. In a ball of radius 1.7, about one
 point in 18 000 is outside, so random points do not find the counterexample in practice. The learner finds it by reason.
 
+**F3 Axioms and definitions:** a tilted plane, and two arrows from the origin that end on it.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Proposition.** If a plane contains the origin, it is a vector space of its own." The conclusion spells out the definition: sums and multiples stay on the plane, and eight axioms hold there. |
+| Predict | "The plane contains the origin. u ends on the plane at height 0.5. v ends on the plane at height 0.4. Where does u + v end?" *Above the plane. On the plane. It depends on how steep the plane is.* |
+| Verdict | "Wrong. You added the heights and forgot that the plane climbs too. u + v ends at height 0.5 + 0.4 = 0.9. The plane has the same height there, at x = 1 and y = −0.8." *(for "Above")* |
+| Test    | What a definition, an axiom and a proposition are, then: "Move v until u + v ends at the origin." The result shows why a vector space needs the origin. |
+| Break   | "Switch 'the plane contains the origin' off. Look at u + v." The plane rises. The sum brings the height at the origin twice, so it misses the plane. |
+| Prove   | Seven lines. The second one names the hypothesis: "d is 0, because x = y = z = 0 obeys the equation. Why: The plane contains the origin." The sixth one says why nobody proves the axioms again: every arrow of the plane is an arrow of space. |
+| Keep    | "A definition is a list to check. The axioms are rules on that list. When your case passes the whole list, every theorem about vector spaces holds for it." |
+| Check   | One of three: what proves an axiom on the plane, a square piece of the plane, or the part of the plane at height 0 or more. |
+
+The last two checks use sets that contain the origin and are not vector spaces. They stop the wrong shortcut "it contains
+the origin, so it is a vector space".
+
 ### Part F — The scene
 
 The scene uses one visual language in every lesson:
@@ -230,6 +247,7 @@ The scene uses one visual language in every lesson:
 | x, y and z axes        | Red, green and blue, with letters         |
 | Input arrow or solid   | Grey, thin, wire outline                  |
 | Output arrow or solid  | Solid colour, thick, labelled             |
+| Plane                  | Pale and flat. Its edge is only the edge of the picture |
 | Counterexample         | Red marker with the word "Counterexample" |
 | Broken hypothesis      | Banner that names the hypothesis          |
 
@@ -462,7 +480,7 @@ scene description and progress parts do not depend on the page or the renderer. 
 | Transparent solids     | Two transparent solids that cross can draw in the wrong order. A scene keeps them apart.                                                      |
 | Repeated eigenvalues   | The two computed values of a repeated pair can differ slightly, or gain a small imaginary part. The margin keeps these cases out of questions. |
 | Precision              | Double precision. The screen shows three decimals. Tests compare each answer with an independent reference.                                  |
-| Code extract           | The build does not compile the extract. The desktop version compiled and ran the extracts of the first three lessons.                       |
+| Code extract           | The build does not compile the extract. The desktop version compiled and ran the extracts of F1, F2 and M3.                       |
 | Dimensions             | Three at most. A picture cannot show more, and the app says when a claim also holds in higher dimensions.                                    |
 | Formulas               | Text symbols and number grids only, no typeset formulas. The font of the device draws the symbols.                                           |
 | Language               | English. The text of a lesson belongs to the lesson. The names of steps and controls belong to the page.                                             |

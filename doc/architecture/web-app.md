@@ -13,7 +13,7 @@ The [design document](../design/visual-lab.md) describes the behaviour. This doc
 
 ## Decision: a web page replaces the desktop app
 
-The first three lessons ran in a desktop app with Qt and C++. A static web page replaces it.
+The lessons F1, F2 and M3 first ran in a desktop app with Qt and C++. A static web page replaces it.
 
 | Need                                | Desktop app                                     | Web page                               |
 |-------------------------------------|-------------------------------------------------|----------------------------------------|
@@ -33,9 +33,11 @@ graph TD
     Progress --> Lesson
     Catalogue --> Implication[src/implication]
     Catalogue --> Quantifier[src/quantifier]
+    Catalogue --> Axioms[src/axioms]
     Catalogue --> Determinant[src/determinant]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
+    Axioms --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
     Determinant --> Lesson
 ```
