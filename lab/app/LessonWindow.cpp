@@ -28,14 +28,6 @@ namespace lab::app
         constexpr auto splitterKey = "window/splitter";
         constexpr auto animationsKey = "view/animations";
 
-        std::vector<float> Blend(const std::vector<float>& from, const std::vector<float>& to, float progress)
-        {
-            std::vector<float> values;
-            for (std::size_t i = 0; i < to.size(); ++i)
-                values.push_back(from[i] * (1.0f - progress) + to[i] * progress);
-            return values;
-        }
-
         QString ListText(const lesson::Lesson& lesson)
         {
             const auto& text = lesson.Text();
@@ -210,7 +202,7 @@ namespace lab::app
             });
         connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant& progress)
             {
-                Draw(Blend(start, lesson->Values(), progress.toFloat()));
+                Draw(lesson->Between(start, progress.toFloat()));
             });
         connect(animation, &QVariantAnimation::stateChanged, this, [this](QAbstractAnimation::State state)
             {

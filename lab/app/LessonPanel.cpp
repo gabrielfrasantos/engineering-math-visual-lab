@@ -4,6 +4,7 @@
 #include <QButtonGroup>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
@@ -61,8 +62,16 @@ namespace lab::app
             }
 
         protected:
-            void mousePressEvent(QMouseEvent*) override
+            // Without this the release goes to the parent.
+            void mousePressEvent(QMouseEvent* event) override
             {
+                event->accept();
+            }
+
+            void mouseReleaseEvent(QMouseEvent* event) override
+            {
+                if (event->button() != Qt::LeftButton || !rect().contains(event->pos()))
+                    return;
                 button.setFocus();
                 button.click();
             }

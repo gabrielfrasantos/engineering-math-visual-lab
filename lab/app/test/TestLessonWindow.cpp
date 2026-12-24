@@ -121,6 +121,10 @@ TEST_F(TestLessonWindow, no_step_of_any_lesson_is_wider_than_its_panel)
 TEST_F(TestLessonWindow, a_click_on_the_text_chooses_the_answer)
 {
     Click("primary");
+    QTest::mouseClick(&Find<QLabel>("answer1"), Qt::RightButton);
+    QTest::mousePress(&Find<QLabel>("answer1"), Qt::LeftButton);
+    QTest::mouseRelease(&Find<QLabel>("answer1"), Qt::LeftButton, {}, { -5, -5 });
+    EXPECT_FALSE(window.findChildren<QRadioButton*>().at(1)->isChecked());
     QTest::mouseClick(&Find<QLabel>("answer1"), Qt::LeftButton);
 
     EXPECT_TRUE(window.findChildren<QRadioButton*>().at(1)->isChecked());

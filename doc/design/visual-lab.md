@@ -68,7 +68,7 @@ The proof step is the only optional step.
 
 **Rules for the logic:**
 
-- The test step shows examples. The app says so in every lesson: "Examples do not prove a claim. The proof does."
+- The test step shows examples. The app says so in every lesson: "Examples do not prove an 'every' claim. The proof does."
 - A broken hypothesis removes the guarantee. It does not make the conclusion always false.
   The app shows one failing case and says "The claim no longer promises this".
 - One failing case is enough to reject an "every" claim. The app calls it a counterexample.
@@ -213,7 +213,7 @@ The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
 | Test    | What proves and what ends an "every" claim and a "some" claim, then: "Move the point as far from the centre as the box allows." |
 | Break   | "Switch 'the ball reaches the corners' off. Compare the random points with the corner." All random points stay in the ball. The corner is a counterexample. |
 | Prove   | Six lines. The fifth one names the hypothesis: "The ball reaches the corners." |
-| Keep    | "Examples prove an 'every' claim only if they leave nothing out. One counterexample ends it. A 'some' claim is the reverse: one example proves it, and only an argument for every point ends it." |
+| Keep    | "Examples prove an 'every' claim only if they leave nothing out. One counterexample ends it. A 'some' claim is the reverse: one example proves it, and only an argument that covers every case ends it." |
 | Check   | One of three: the least that ends an "every" claim, the least that proves a "some" claim, or what ends a "some" claim. |
 
 The learner chooses how many random points the scene shows and can draw new ones. In a ball of radius 1.7, about one
@@ -233,6 +233,7 @@ The scene uses one visual language in every lesson:
 
 - Colour is never the only signal. Every meaning also has a shape, a label or a word.
 - The learner orbits, pans and zooms at any time, also while the controls are locked.
+- A whole number jumps to its new value, because it has no way between.
 - An animation between two maps shows the change of the numbers. The app says that the path is not part of the claim.
 - A step that switches the hypothesis on again changes the scene at once. A move would show the broken state under the hypothesis.
 - A setting turns animations off. The scene then jumps to the end state.

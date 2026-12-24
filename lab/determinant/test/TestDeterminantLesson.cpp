@@ -136,7 +136,7 @@ TEST_F(TestDeterminantLesson, the_test_step_says_that_examples_prove_nothing)
 {
     AdvanceTo(Step::test);
 
-    EXPECT_THAT(Panel(), HasSubstr("Examples do not prove a claim. The proof does."));
+    EXPECT_THAT(Panel(), HasSubstr("Examples do not prove an “every” claim. The proof does."));
 }
 
 TEST_F(TestDeterminantLesson, the_break_step_starts_from_the_map_that_changes_nothing)

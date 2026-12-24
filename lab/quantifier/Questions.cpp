@@ -41,13 +41,10 @@ namespace lab::quantifier
 
         Numbers NumbersOf(std::uint32_t seed)
         {
-            // The fact says that the shorter ball also holds every random point.
-            return lesson::DrawNumbers(
-                seed, Draw, [](const Numbers& drawn)
-                {
-                    return CountInBall(DrawPoints(drawn.drawing, drawn.count), shortRadius) == drawn.count;
-                },
-                Numbers{});
+            if (seed == lesson::fixedNumbers)
+                return {};
+            std::mt19937 random{ seed };
+            return Draw(random);
         }
 
         PosedQuestion Pose(const Numbers& numbers, std::uint32_t seed, std::string prompt, std::vector<lesson::Answer> answers, std::string fact)
@@ -97,7 +94,7 @@ namespace lab::quantifier
             return Pose(numbers, seed, "The ball has radius " + radius + ". Claim: “Some point of the box is outside the ball.” " + count + " random points of the box are all in the ball. What proves the claim false?",
                 { { "One point of the box in the ball.", "You used one example against a “some” claim." },
                     { "The " + count + " random points in the ball.", "You treated examples as a proof." },
-                    { "An argument that holds for every point of the box.", "" } },
+                    { "An argument that every point of the box is in the ball.", "" } },
                 "No point of the box is farther from the centre than a corner: " + FormatNumber(shapes::CornerDistance()) + ". The ball reaches " + radius + ". This argument covers every point.");
         }
     }

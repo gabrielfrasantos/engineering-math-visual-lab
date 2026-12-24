@@ -85,6 +85,8 @@ namespace lab::lesson
         [[nodiscard]] virtual ui::stage::StageViewConfig StartView() const = 0;
         // Where a move starts when the result was hidden before.
         [[nodiscard]] virtual std::vector<float> RestValues() const;
+        // A move from other values to the values of the lesson. Whole numbers jump: they have no way between.
+        [[nodiscard]] std::vector<float> Between(const std::vector<float>& from, float progress) const;
         virtual void BuildScene(ui::stage::Stage& stage, const std::vector<float>& shown) const = 0;
 
     protected:

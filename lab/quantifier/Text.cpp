@@ -45,7 +45,7 @@ namespace lab::quantifier
             const auto axis = lesson::FormatNumber(axisLimit);
             const auto corner = shapes::InWords(shapes::MakePoint(axisLimit, axisLimit, axisLimit));
             const auto total = lesson::FormatNumber(axisLimit * shapes::CornerDistance());
-            return "Each axis of an accelerometer reads up to " + axis + " g. A variable holds a total of up to 3.4 g. 100 random readings can all fit. "
+            return "Each axis of an accelerometer reads up to " + axis + " g. Software computes the total acceleration √(x² + y² + z²). Its variable holds up to 3.4 g. 100 random readings can all fit. "
                                                                          "The corner " +
                    corner + " gives " + total + " g and does not fit. Engineers call such an input a corner case. Find the worst case first, then test it.";
         }
@@ -54,7 +54,7 @@ namespace lab::quantifier
         {
             lesson::Takeaway keep;
             keep.sentence = "Examples prove an “every” claim only if they leave nothing out. One counterexample ends it. "
-                            "A “some” claim is the reverse: one example proves it, and only an argument for every point ends it.";
+                            "A “some” claim is the reverse: one example proves it, and only an argument that covers every case ends it.";
             keep.embeddedUse = MakeEmbeddedUse();
             keep.scope = "One corner decides here because no point of the box is farther. Many problems have no such worst case. They need another argument that covers every input.";
             keep.code = exampleText;

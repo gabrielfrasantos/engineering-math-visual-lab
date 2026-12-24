@@ -54,6 +54,28 @@ namespace
             return (world & 3u) == 3u;
         }
 
+        // What an answer says about the points that have the property.
+        static Statement MeaningOf(const std::string& answer)
+        {
+            const auto starts = [&answer](const char* words)
+            {
+                return answer.rfind(words, 0) == 0;
+            };
+            if (starts("One point") || starts("At least one point"))
+                return AtLeastOne;
+            if (starts("Most points"))
+                return Most;
+            if (starts("Every point") || starts("An argument that every point"))
+                return Every;
+            if (starts("The ") && answer.find(" random points ") != std::string::npos)
+                return SampleOfTwo;
+            EXPECT_EQ(answer, "Nothing.");
+            return [](World)
+            {
+                return true;
+            };
+        }
+
         static std::string TextOfRight(const PosedQuestion& posed)
         {
             return posed.question.answers.at(posed.question.right).text;
@@ -78,52 +100,58 @@ TEST_F(TestQuestions, the_first_prediction_uses_the_numbers_of_the_design)
     EXPECT_EQ(lab::lesson::Verdict(posed.question, 3), "Wrong. You missed what one example proves. " + fact);
 }
 
-TEST_F(TestQuestions, the_prediction_asks_for_the_strongest_result_of_a_sample)
+TEST_F(TestQuestions, the_prediction_asks_for_the_strongest_result_of_the_sample)
 {
-    EXPECT_FALSE(Follows(SampleOfTwo, Every));
-    EXPECT_FALSE(Follows(SampleOfTwo, Most));
-    EXPECT_TRUE(Follows(SampleOfTwo, AtLeastOne));
     for (std::uint32_t seed = 0; seed < 100; ++seed)
-        EXPECT_EQ(TextOfRight(PosePrediction(seed)), "At least one point of the box is in the ball.");
-}
-
-TEST_F(TestQuestions, the_least_that_ends_or_proves_a_claim_is_one_point_in_every_small_world)
-{
-    const Statement noneHas = [](World world)
     {
-        return !AtLeastOne(world);
-    };
-    // “Every point is near” is false when a point is far. “Some point is far” is true when a point is far.
-    for (const Statement& shown : { Statement{ AtLeastOne }, Statement{ Most }, Statement{ Every } })
-    {
-        EXPECT_TRUE(Follows(shown, AtLeastOne));
-        EXPECT_FALSE(Follows(shown, noneHas));
-    }
-    EXPECT_FALSE(Follows(AtLeastOne, Most));
-
-    for (std::uint32_t seed = 0; seed < 300; ++seed)
-    {
-        const auto posed = PoseCheck(seed);
-        if (Asks(posed, "What is the least"))
-        {
-            EXPECT_EQ(TextOfRight(posed), "One point of the box is farther than " + lab::lesson::FormatNumber(posed.limit) + ".") << posed.question.prompt;
-        }
+        const auto posed = PosePrediction(seed);
+        const auto right = MeaningOf(TextOfRight(posed));
+        EXPECT_TRUE(Follows(SampleOfTwo, right));
+        for (const auto& answer : posed.question.answers)
+            if (Follows(SampleOfTwo, MeaningOf(answer.text)))
+            {
+                EXPECT_TRUE(Follows(right, MeaningOf(answer.text))) << answer.text;
+            }
     }
 }
 
-TEST_F(TestQuestions, only_an_argument_for_every_point_ends_a_some_claim)
+TEST_F(TestQuestions, the_least_that_ends_or_proves_a_claim_follows_from_every_other_answer_that_does)
 {
-    EXPECT_FALSE(Follows(AtLeastOne, Every));
-    EXPECT_FALSE(Follows(SampleOfTwo, Every));
-
+    int asked = 0;
     for (std::uint32_t seed = 0; seed < 300; ++seed)
     {
         const auto posed = PoseCheck(seed);
-        if (Asks(posed, "is outside the ball"))
+        if (!Asks(posed, "What is the least"))
+            continue;
+        ++asked;
+        // “Every point is near” is false, and “some point is far” is true, exactly when one point is far.
+        EXPECT_EQ(Asks(posed, "“Every point of the box is at most"), Asks(posed, "prove it false?"));
+        EXPECT_EQ(Asks(posed, "“Some point of the box is farther"), Asks(posed, "prove it true?"));
+        const auto right = MeaningOf(TextOfRight(posed));
+        EXPECT_TRUE(Follows(right, AtLeastOne));
+        for (const auto& answer : posed.question.answers)
         {
-            EXPECT_EQ(TextOfRight(posed), "An argument that holds for every point of the box.");
+            EXPECT_THAT(answer.text, testing::EndsWith(" farther than " + lab::lesson::FormatNumber(posed.limit) + "."));
+            EXPECT_TRUE(Follows(MeaningOf(answer.text), right)) << answer.text;
         }
     }
+    EXPECT_GT(asked, 100);
+}
+
+TEST_F(TestQuestions, one_answer_alone_ends_a_some_claim)
+{
+    int asked = 0;
+    for (std::uint32_t seed = 0; seed < 300; ++seed)
+    {
+        const auto posed = PoseCheck(seed);
+        if (!Asks(posed, "“Some point of the box is outside the ball.”"))
+            continue;
+        ++asked;
+        // The claim is false exactly when every point is in the ball.
+        for (std::size_t i = 0; i < posed.question.answers.size(); ++i)
+            EXPECT_EQ(Follows(MeaningOf(posed.question.answers[i].text), Every), i == posed.question.right) << posed.question.answers[i].text;
+    }
+    EXPECT_GT(asked, 50);
 }
 
 TEST_F(TestQuestions, each_wrong_answer_of_the_check_names_its_own_misconception)

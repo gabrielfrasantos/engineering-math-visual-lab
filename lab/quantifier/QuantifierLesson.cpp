@@ -78,20 +78,25 @@ namespace lab::quantifier
             { "New random points", { "drawing" }, 1.0f, 99.0f, true, visible, 1.0f } };
     }
 
-    std::vector<lesson::ReadOut> QuantifierLesson::ReadOuts(const std::vector<float>& values) const
+    std::vector<lesson::ReadOut> QuantifierLesson::ReadOuts(const std::vector<float>& numbers) const
     {
         if (!ShowsResult())
             return { { "Points: hidden", true } };
 
-        const Shown shown{ values };
-        const auto broken = shown.HasCounterexample();
-        return {
+        const Shown shown{ numbers };
+        std::vector<lesson::ReadOut> readOuts{
             { "Random: " + shown.CountInWords(shown.randomInBall) + " in the ball", true },
             { std::string{ "Point in the ball: " } + (shown.place.inBall ? "yes" : "no"), true },
-            { "Distance " + FormatNumber(shown.place.distance) + ". Radius " + FormatNumber(shown.radius) + "." },
-            { std::string{ "“Every point is in the ball”: " } + (broken ? "broken here" : "not broken here") },
-            { std::string{ "“Some point is outside the ball”: " } + (broken ? "shown here" : "not shown here") }
+            { "Distance " + FormatNumber(shown.place.distance) + ". Radius " + FormatNumber(shown.radius) + "." }
         };
+        // A check can ask about another claim. Its verdict then stands alone.
+        if (Runner().Current() == lesson::Step::complete)
+            return readOuts;
+
+        const auto broken = shown.HasCounterexample();
+        readOuts.push_back({ std::string{ "“Every point is in the ball”: " } + (broken ? "broken here" : "not broken here") });
+        readOuts.push_back({ std::string{ "“Some point is outside the ball”: " } + (broken ? "shown here" : "not shown here") });
+        return readOuts;
     }
 
     ui::stage::StageViewConfig QuantifierLesson::StartView() const
@@ -99,9 +104,9 @@ namespace lab::quantifier
         return quantifier::StartView();
     }
 
-    void QuantifierLesson::BuildScene(ui::stage::Stage& stage, const std::vector<float>& values) const
+    void QuantifierLesson::BuildScene(ui::stage::Stage& stage, const std::vector<float>& numbers) const
     {
-        const Shown shown{ values };
+        const Shown shown{ numbers };
         quantifier::BuildScene(stage, { shown.point, shown.radius, shown.randomPoints, ShowsResult() });
     }
 
@@ -147,7 +152,7 @@ namespace lab::quantifier
     {
         return { { ParagraphStyle::heading, "What proves a claim, and what ends it" },
             { ParagraphStyle::body, "“Every point is in the ball” needs all points. One point outside ends it." },
-            { ParagraphStyle::body, "“Some point is outside the ball” needs one point outside. Only an argument for all points ends it." },
+            { ParagraphStyle::body, "“Some point is outside the ball” needs one point outside. Only an argument that every point is inside ends it." },
             { ParagraphStyle::body, "The opposite of “every point is in” is “some point is out”, not “no point is in”." },
             { ParagraphStyle::task, "Move the point as far from the centre as the box allows." },
             { ParagraphStyle::body, TaskResult() } };
@@ -168,6 +173,6 @@ namespace lab::quantifier
         return { { ParagraphStyle::verdict, shown.place.inBall ? "Random points outside the ball: " + outside + ". One is enough."
                                                                : random + " is outside: its distance is " + FormatNumber(shown.place.distance) + " and the radius is " + FormatNumber(shown.radius) + "." },
             { ParagraphStyle::body, "The claim no longer promises this. The proposition is still true: this ball does not reach the corners." },
-            { ParagraphStyle::body, "One point outside is a counterexample to another claim: “Every point of the box is in a ball of any size.”" } };
+            { ParagraphStyle::body, "One point outside is a counterexample to another claim: “For every radius, every point of the box is in the ball.”" } };
     }
 }

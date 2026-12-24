@@ -78,7 +78,7 @@ TEST_F(TestQuantifierLesson, the_test_step_says_what_proves_and_what_ends_each_c
     AdvanceTo(Step::test);
 
     EXPECT_THAT(Panel(), HasSubstr("“Every point is in the ball” needs all points. One point outside ends it."));
-    EXPECT_THAT(Panel(), HasSubstr("“Some point is outside the ball” needs one point outside. Only an argument for all points ends it."));
+    EXPECT_THAT(Panel(), HasSubstr("“Some point is outside the ball” needs one point outside. Only an argument that every point is inside ends it."));
     EXPECT_THAT(Panel(), HasSubstr("The opposite of “every point is in” is “some point is out”, not “no point is in”."));
 }
 
@@ -136,6 +136,7 @@ TEST_F(TestQuantifierLesson, a_corner_ends_the_claim_that_all_random_points_obey
 
     EXPECT_THAT(Panel(), HasSubstr("100 of 100 random points are in the ball. The point (1, 1, 1) is outside: its distance is 1.732 and the radius is 1.7."));
     EXPECT_THAT(Panel(), HasSubstr("The claim no longer promises this. The proposition is still true: this ball does not reach the corners."));
+    EXPECT_THAT(Panel(), HasSubstr("“For every radius, every point of the box is in the ball.”"));
     EXPECT_THAT(Numbers(), HasSubstr("“Every point is in the ball”: broken here"));
     EXPECT_THAT(Numbers(), HasSubstr("“Some point is outside the ball”: shown here"));
     EXPECT_THAT(lesson.Banner(), HasSubstr("“the ball reaches the corners” is off."));
@@ -175,4 +176,32 @@ TEST_F(TestQuantifierLesson, only_the_point_moves_when_the_points_appear)
 TEST_F(TestQuantifierLesson, the_embedded_use_computes_its_corner)
 {
     EXPECT_THAT(lesson.Text().keep.embeddedUse, HasSubstr("The corner (2, 2, 2) gives 3.464 g"));
+}
+
+TEST_F(TestQuantifierLesson, a_move_never_passes_through_other_drawings)
+{
+    AdvanceTo(Step::test);
+    ASSERT_TRUE(lesson.SetValue(4, 200.0f) && lesson.SetValue(5, 57.0f) && lesson.SetValue(0, 0.7f));
+    const auto from = lesson.Values();
+    lesson.Next();
+
+    EXPECT_NEAR(lesson.Between(from, 0.0f)[0], 0.7f, 1e-6f);
+    EXPECT_NEAR(lesson.Between(from, 0.5f)[0], 0.5f, 1e-6f);
+    EXPECT_EQ(lesson.Between(from, 1.0f), lesson.Values());
+    for (const auto progress : { 0.0f, 0.3f, 0.9f })
+    {
+        EXPECT_EQ(lesson.Between(from, progress)[4], 100.0f);
+        EXPECT_EQ(lesson.Between(from, progress)[5], 1.0f);
+    }
+}
+
+TEST_F(TestQuantifierLesson, the_numbers_beside_the_last_verdict_judge_no_claim)
+{
+    for (std::uint32_t seed = 1; seed < 20; ++seed)
+    {
+        AdvanceTo(Step::complete);
+        EXPECT_THAT(Numbers(), HasSubstr("Distance 1.732."));
+        EXPECT_THAT(Numbers(), Not(HasSubstr("here")));
+        lesson.Repeat(seed);
+    }
 }

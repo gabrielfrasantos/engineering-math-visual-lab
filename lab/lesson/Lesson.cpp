@@ -188,6 +188,17 @@ namespace lab::lesson
             values = neutral;
     }
 
+    std::vector<float> Lesson::Between(const std::vector<float>& from, float progress) const
+    {
+        auto between = values;
+        std::size_t index = 0;
+        for (const auto& group : Controls())
+            for (std::size_t i = 0; i < group.names.size(); ++i, ++index)
+                if (group.step < 1.0f)
+                    between[index] = from.at(index) * (1.0f - progress) + values[index] * progress;
+        return between;
+    }
+
     std::vector<float> Lesson::ValuesFor(bool) const
     {
         return values;
@@ -239,7 +250,7 @@ namespace lab::lesson
     {
         auto paragraphs = TestParagraphs();
         paragraphs.insert(paragraphs.begin(), { ParagraphStyle::verdict, runner.LastVerdict() });
-        paragraphs.push_back({ ParagraphStyle::note, "Examples do not prove a claim. The proof does." });
+        paragraphs.push_back({ ParagraphStyle::note, "Examples do not prove an “every” claim. The proof does." });
         return paragraphs;
     }
 
