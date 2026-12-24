@@ -262,7 +262,7 @@ describe("a review", () =>
     it("leaves the controls of another page alone", () =>
     {
         Complete(lessons[0]!, false);
-        const [other, otherSession] = [lessons[5]!, session];
+        const [other, otherSession] = [lessons[6]!, session];
         AdvanceTo(other, "break");
         other.SetHypothesis(false);
         otherSession.NoteOpen(other);

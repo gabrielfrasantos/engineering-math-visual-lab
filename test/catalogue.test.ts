@@ -15,7 +15,7 @@ describe("the catalogue", () =>
 {
     it("keeps the recommended order and the names that saved progress uses", () =>
     {
-        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "corollary", "proofs", "determinant"]);
+        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "corollary", "proofs", "linear", "determinant"]);
         expect(new Set(MakeLessons(5).map((lesson) => lesson.text.track + lesson.text.place)).size).toBe(names.length);
     });
 });
@@ -23,7 +23,7 @@ describe("the catalogue", () =>
 describe("a saved record", () =>
 {
     // For seed 2: the prediction that the desktop version wrote, and the check since its numbers decide the answer. A change here restarts the lessons of every learner.
-    it.each([[0, 243830442, 3336347295], [1, 1733863909, 752913866], [5, 3455378178, 3527061557]])("still fits lesson %i", (index, prediction, check) =>
+    it.each([[0, 243830442, 3336347295], [1, 1733863909, 752913866], [6, 3455378178, 3527061557]])("still fits lesson %i", (index, prediction, check) =>
     {
         const lesson = Lesson(index);
         lesson.Repeat(2);

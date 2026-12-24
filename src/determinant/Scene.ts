@@ -1,6 +1,7 @@
 import { FormatNumber } from "../lesson/Format";
 import { BoxCorners, labelGap, MarkCounterexample, origin, type Scene, StartScene, type Vector3, type View } from "../lesson/Scene";
-import { cubeACentre, cubeBCentre, CubesDiffer, IsFlat, MapCube, type Matrix, Measure, SignedVolume } from "./Maps";
+import type { Matrix } from "../shapes/Matrix";
+import { cubeACentre, cubeBCentre, CubesDiffer, IsFlat, MapCube, Measure, SignedVolume } from "./Maps";
 
 export const startView: View = { azimuth: 0.95, elevation: 0.38, distance: 5, target: { x: 0, y: 0, z: 0.2 } };
 

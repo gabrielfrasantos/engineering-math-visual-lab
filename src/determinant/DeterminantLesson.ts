@@ -3,14 +3,13 @@ import { type ControlGroup, Lesson, type ReadOut } from "../lesson/Lesson";
 import type { Paragraph } from "../lesson/LessonText";
 import type { PosedQuestion } from "../lesson/Question";
 import type { Scene, View } from "../lesson/Scene";
-import { CubesDiffer, Determinant, identity, IsFlat, type Matrix, Measure } from "./Maps";
+import { entryNames, identity, type Matrix } from "../shapes/Matrix";
+import { CubesDiffer, Determinant, IsFlat, Measure } from "./Maps";
 import { PoseCheck, PosePrediction } from "./Questions";
 import { BuildScene, startView } from "./Scene";
 import { text } from "./Text";
 
 export const entryLimit = 3;
-
-const names = [1, 2, 3].flatMap((row) => [1, 2, 3].map((column) => `Row ${row}, column ${column}`));
 
 function ToMap(values: readonly number[]): Matrix
 {
@@ -32,7 +31,7 @@ export class DeterminantLesson extends Lesson
 
     override Controls(): ControlGroup[]
     {
-        return [{ title: "Matrix", names, minimum: -entryLimit, maximum: entryLimit, step: 0.1, matrix: true, visible: true }];
+        return [{ title: "Matrix", names: entryNames, minimum: -entryLimit, maximum: entryLimit, step: 0.1, matrix: true, visible: true }];
     }
 
     override ReadOuts(shown: readonly number[]): ReadOut[]

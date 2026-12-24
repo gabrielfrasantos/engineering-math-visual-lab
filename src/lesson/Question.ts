@@ -1,4 +1,5 @@
 import { FormatNumber } from "./Format";
+import { Opposite, Random } from "./Random";
 
 export interface Answer
 {
@@ -28,6 +29,19 @@ export interface PosedQuestion
 export function RightAnswer(answers: readonly Answer[]): number
 {
     return answers.findIndex((answer) => answer.misconception === "");
+}
+
+// The place of an answer must not tell whether it is right.
+export function Shuffle(answers: Answer[], seed: number): Answer[]
+{
+    const random = new Random(Opposite(seed));
+    const shuffled = [...answers];
+    for (let i = shuffled.length - 1; i > 0; --i)
+    {
+        const j = random.Below(i + 1);
+        [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+    }
+    return shuffled;
 }
 
 // One step of the 32-bit FNV-1a hash for each byte, and one for the end of the text.

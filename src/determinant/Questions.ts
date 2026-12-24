@@ -1,8 +1,9 @@
 import { DrawNumbers, Pick } from "../lesson/Draw";
 import { FormatNumber } from "../lesson/Format";
-import { type Answer, type PosedQuestion, RightAnswer } from "../lesson/Question";
-import { Opposite, Random } from "../lesson/Random";
-import { Determinant, type Matrix } from "./Maps";
+import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson/Question";
+import type { Random } from "../lesson/Random";
+import type { Matrix } from "../shapes/Matrix";
+import { Determinant } from "./Maps";
 
 const exact = 0.001;
 const predictionMargin = 0.15;
@@ -88,18 +89,6 @@ function SlantInWords(slant: number): string
 function InProduct(value: number): string
 {
     return value < 0 ? `(${FormatNumber(value)})` : FormatNumber(value);
-}
-
-function Shuffle(answers: Answer[], seed: number): Answer[]
-{
-    const random = new Random(Opposite(seed));
-    const shuffled = [...answers];
-    for (let i = shuffled.length - 1; i > 0; --i)
-    {
-        const j = random.Below(i + 1);
-        [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
-    }
-    return shuffled;
 }
 
 // "Does the volume grow, stay or shrink?" The volume factor is exactly 1 or at least 0.15 away from it.

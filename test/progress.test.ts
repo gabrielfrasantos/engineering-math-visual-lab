@@ -121,7 +121,7 @@ describe("progress", () =>
 
     it("names a lesson that starts again only when that ends an open round", () =>
     {
-        AdvanceTo(lessons[5]!, "test");
+        AdvanceTo(lessons[6]!, "test");
         const saved = progress.Current();
         const mark = saved.bookmarks.get("determinant")!;
         const changed = { ...mark, check: { ...mark.check, fingerprint: mark.check.fingerprint ^ 1 } };
@@ -129,7 +129,7 @@ describe("progress", () =>
         expect(progress.Load({ ...saved, bookmarks: new Map([["determinant", changed]]) }, 3)).toEqual(["Determinant"]);
         const closed = { ...changed, step: "claim" as const, completed: true, prediction: { seed: 0, fingerprint: 0 } };
         expect(progress.Load({ ...saved, bookmarks: new Map([["determinant", closed]]) }, 3)).toEqual([]);
-        expect(lessons[5]!.Completed()).toBe(true);
+        expect(lessons[6]!.Completed()).toBe(true);
     });
 
     it("keeps the entries of a lesson that it does not know", () =>
@@ -183,14 +183,14 @@ describe("a session", () =>
     {
         const first = Open();
         expect(first.session.Start()).toBe(first.lessons[0]);
-        const lesson = first.lessons[5]!;
+        const lesson = first.lessons[6]!;
         first.session.NoteOpen(lesson);
         Answer(lesson, 0);
         first.session.NoteAnswer(lesson);
 
         const second = Open();
-        expect(second.session.Start()).toBe(second.lessons[5]);
-        expect(second.lessons[5]!.Mark()).toEqual(lesson.Mark());
+        expect(second.session.Start()).toBe(second.lessons[6]);
+        expect(second.lessons[6]!.Mark()).toEqual(lesson.Mark());
         expect(second.session.Notice()).toBe("");
         expect(second.session.Export()).toBe(first.session.Export());
         expect(second.session.Export()).toContain("attempt determinant predict 0 0 wrong 1766500000");

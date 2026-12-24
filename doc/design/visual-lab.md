@@ -132,7 +132,7 @@ A *recipe* is the app's word for a set of weights in a linear combination. F5 in
 
 | Lesson                      | Kind        | Claim                                                                                   | Hypothesis to break             | What the broken scene shows                                    |
 |-----------------------------|-------------|-----------------------------------------------------------------------------------------|---------------------------------|----------------------------------------------------------------|
-| M1 A matrix moves space     | Theorem     | The images of three basis arrows decide the image of every arrow                        | The map is linear               | A shift: the three images predict the wrong point              |
+| M1 A matrix moves space     | Theorem     | The images of three basis arrows decide the image of every arrow                        | The map is linear               | The origin moves: the three images predict the wrong point     |
 | M2 Order matters            | Proposition | Two turns about the same axis give the same result in either order                      | The axis is the same            | Two boxes that end in different positions                      |
 | M3 Determinant              | Theorem     | A map scales the volume of every solid by the same factor, the size of its determinant  | The map is linear               | A stretch that grows with x: two equal cubes, two factors      |
 | M4 Rank and null space      | Theorem     | Dimensions kept plus dimensions lost equals three                                       | The map is linear               | A fold: two arrows share an image, but none is lost to zero    |
@@ -174,9 +174,27 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Six lessons in full
+### Part E — Seven lessons in full
 
 These examples fix the tone and the level of detail.
+
+**M1 A matrix moves space:** the arrows e₁, e₂ and e₃ go 1 along each axis. The arrow p is any arrow. A grid on the floor moves with
+the map.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** If a map is linear, the images of the three basis arrows decide the image of every arrow." |
+| Predict | "A linear map sends (1, 0, 0) to (1, 0.5, 0), (0, 1, 0) to (−1, 0.5, 0) and (0, 0, 1) to (0, 0.5, 1). Where does it send (2, 1, 1)?" *(1, 2, 1). (0, 1.5, 1). (2, 0.5, 1). Nobody can tell from these three images.* |
+| Verdict | "Wrong. You treated each arrow as a case of its own. (2, 1, 1) is 2 · e₁ + 1 · e₂ + 1 · e₃, and a linear map keeps sums and multiples. Its image is 2 · (1, 0.5, 0) + 1 · (−1, 0.5, 0) + 1 · (0, 0.5, 1) = (1, 2, 1)." *(for "Nobody can tell")* |
+| Test    | "Build the quarter turn about the z axis that sends the x axis to the y axis. Write the image of each basis arrow into its column." |
+| Break   | "Switch 'linear' off. Compare the image of p with the point that the columns predict." The three images stay. The origin moves up, and the image of p leaves the predicted point. |
+| Prove   | Five lines, from p = x e₁ + y e₂ + z e₃ to f(p) = A p. The second and the third line name the hypothesis: "The map is linear." |
+| Keep    | "The columns of a matrix are the images of the basis arrows. Three columns hold a whole linear map. No 3 × 3 matrix holds a shift." |
+| Check   | One of three: whether a map with four given images can be linear; the sign of one coordinate of an image; or whether the images of two arrows decide the image of a third one. |
+
+The broken map keeps the images of the three basis arrows and moves the origin. A map that also moved the three images would hide the point: the
+columns are the same, and the image of p is another one. If the coordinates of p add to 1, the columns still predict its image. The
+break step then says so and asks for another arrow.
 
 **M3 Determinant:**
 

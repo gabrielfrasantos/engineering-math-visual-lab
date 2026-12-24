@@ -1,10 +1,7 @@
 import { FormatNumber } from "../lesson/Format";
 import { blockSides, BoxCorners, type Vector3 } from "../lesson/Scene";
+import { type Matrix, Multiply } from "../shapes/Matrix";
 
-// Row by row.
-export type Matrix = readonly [number, number, number, number, number, number, number, number, number];
-
-export const identity: Matrix = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 export const cubeACentre: Vector3 = { x: -1, y: 0, z: 0 };
 export const cubeBCentre: Vector3 = { x: 1, y: 0, z: 0 };
 
@@ -42,8 +39,7 @@ export function Apply(matrix: Matrix, linear: boolean, point: Vector3): Vector3
 {
     const { x, y } = point;
     const z = linear ? point.z : point.z * (1 + brokenGrowth * x);
-    const [a, b, c, d, e, f, g, h, i] = matrix;
-    return { x: a * x + b * y + c * z, y: d * x + e * y + f * z, z: g * x + h * y + i * z };
+    return Multiply(matrix, { x, y, z });
 }
 
 // The corners of the image of the unit cube.

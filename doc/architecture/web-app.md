@@ -36,14 +36,16 @@ graph TD
     Catalogue --> Axioms[src/axioms]
     Catalogue --> Corollary[src/corollary]
     Catalogue --> Proofs[src/proofs]
+    Catalogue --> Linear[src/linear]
     Catalogue --> Determinant[src/determinant]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
     Axioms --> Shapes
     Corollary --> Shapes
     Proofs --> Shapes
+    Linear --> Shapes
+    Determinant --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
-    Determinant --> Lesson
 ```
 
 `src/page` is the only part that uses the browser or Three.js. The compiler enforces this: the other parts compile
