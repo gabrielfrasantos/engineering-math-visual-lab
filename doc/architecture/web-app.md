@@ -58,6 +58,7 @@ The page uses no framework. It has one screen, and each step replaces its conten
 ## Deployment
 
 The build gives static files. Cloudflare serves them. No server code runs, and no data leaves the browser.
-`cloudflare.config.ts` names the site. `public/_headers` sets its response headers. The deploy command is `npx cf deploy ./dist`.
+`cloudflare.config.ts` names the site. `public/_headers` sets its response headers. Cloudflare builds and
+deploys each push to `main` with `npm run build` and `npx cf deploy ./dist`. It does not wait for the tests.
 The public address is attached in Cloudflare, not in the file: a deployment without a terminal can replace a DNS record silently.
 The page loads its fonts from its own address.

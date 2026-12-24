@@ -15,7 +15,7 @@ break its hypothesis, read the proof and answer one new question.
 | Lessons *If … then* (Foundations 1), *Every and some* (Foundations 2) and *Determinant* (Matrices 3), lesson list | Work |
 | Saved progress in the browser, with export, import and erase | Works |
 | The other 11 lessons, the two final problems, reviews | Not started |
-| Public address | Not deployed |
+| Public address | [math.gfdossantos.com](https://math.gfdossantos.com) |
 
 The [design document](doc/design/visual-lab.md) describes the complete app.
 The [architecture document](doc/architecture/web-app.md) names the parts and the technology.
