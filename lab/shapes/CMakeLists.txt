@@ -1,0 +1,11 @@
+lab_add_library(lab.shapes
+    SOURCES
+        Place.cpp
+        Place.hpp
+        Scene.cpp
+        Scene.hpp
+    LINK
+        lab.lesson
+        numerical.math
+        ui.stage
+)

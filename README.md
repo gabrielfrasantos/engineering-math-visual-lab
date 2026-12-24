@@ -12,8 +12,8 @@ break its hypothesis, read the proof and answer one new question.
 
 | Part | State |
 |---|---|
-| Lessons *If … then* (Foundations 1) and *Determinant* (Matrices 3), lesson list | Work |
-| The other 12 lessons, the two final problems, reviews | Not started |
+| Lessons *If … then* (Foundations 1), *Every and some* (Foundations 2) and *Determinant* (Matrices 3), lesson list | Work |
+| The other 11 lessons, the two final problems, reviews | Not started |
 | Saved progress, with export, import and erase | Works |
 | Installers, updates, own font | Not started |
 

@@ -19,6 +19,7 @@ lab_add_library(lab.implication
         Text.hpp
     LINK
         lab.lesson
+        lab.shapes
         numerical.math
         ui.stage
 )

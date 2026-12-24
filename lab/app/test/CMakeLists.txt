@@ -9,6 +9,7 @@ lab_add_test(lab.app_test CUSTOM_MAIN
         lab.catalogue
         lab.determinant
         lab.implication
+        lab.quantifier
         Qt6::Test
 )
 

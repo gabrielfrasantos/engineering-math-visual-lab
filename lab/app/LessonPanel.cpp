@@ -2,6 +2,7 @@
 #include "lab/app/Widgets.hpp"
 #include "ui/backend/qt/QtTheme.hpp"
 #include <QButtonGroup>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QRadioButton>
@@ -44,6 +45,31 @@ namespace lab::app
             }
             return { "Complete", "Repeat with new numbers" };
         }
+
+        // A radio button cannot wrap its own text.
+        class AnswerText
+            : public QLabel
+        {
+        public:
+            AnswerText(const QString& text, QRadioButton& button, QWidget* parent)
+                : QLabel(text, parent)
+                , button(button)
+            {
+                setTextFormat(Qt::PlainText);
+                setWordWrap(true);
+                button.setAccessibleName(text);
+            }
+
+        protected:
+            void mousePressEvent(QMouseEvent*) override
+            {
+                button.setFocus();
+                button.click();
+            }
+
+        private:
+            QRadioButton& button;
+        };
 
         QLabel* MakeParagraph(const lesson::Paragraph& paragraph, QWidget* parent)
         {
@@ -136,6 +162,7 @@ namespace lab::app
                                      QString::fromStdString(lesson.Text().keep.pageTitle) + "</a>",
             this };
         page->setOpenExternalLinks(true);
+        page->setWordWrap(true);
         paragraphs->addWidget(page);
     }
 
@@ -161,10 +188,19 @@ namespace lab::app
 
         for (std::size_t i = 0; i < question->answers.size(); ++i)
         {
-            auto* answer = new QRadioButton{ QString::fromStdString(question->answers[i].text), this };
-            Scale(*answer, 1.2, false);
-            group->addButton(answer, static_cast<int>(i));
-            answers->addWidget(answer);
+            const auto id = static_cast<int>(i);
+            auto* row = new QWidget{ this };
+            auto* button = new QRadioButton{ row };
+            auto* text = new AnswerText{ QString::fromStdString(question->answers[i].text), *button, row };
+            text->setObjectName(QString("answer%1").arg(id));
+            Scale(*text, 1.2, false);
+            group->addButton(button, id);
+
+            auto* layout = new QHBoxLayout{ row };
+            layout->setContentsMargins(0, 4, 0, 4);
+            layout->addWidget(button, 0, Qt::AlignTop);
+            layout->addWidget(text, 1);
+            answers->addWidget(row);
         }
     }
 }

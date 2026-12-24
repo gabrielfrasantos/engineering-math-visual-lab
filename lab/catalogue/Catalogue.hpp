@@ -3,6 +3,7 @@
 #include "lab/determinant/DeterminantLesson.hpp"
 #include "lab/implication/ImplicationLesson.hpp"
 #include "lab/lesson/Lesson.hpp"
+#include "lab/quantifier/QuantifierLesson.hpp"
 #include <cstdint>
 #include <vector>
 
@@ -19,6 +20,7 @@ namespace lab::catalogue
 
     private:
         implication::ImplicationLesson implication;
+        quantifier::QuantifierLesson quantifier;
         determinant::DeterminantLesson determinant;
     };
 }

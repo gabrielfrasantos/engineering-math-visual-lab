@@ -23,6 +23,8 @@ namespace lab::lesson
         bool showNames{ true };
         // False while the values would give the answer away.
         bool visible{ true };
+        // A step of 1 or more makes the values whole numbers.
+        float step{ 0.1f };
     };
 
     struct ReadOut

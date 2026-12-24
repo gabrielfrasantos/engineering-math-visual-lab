@@ -9,7 +9,6 @@ namespace lab::lesson
         constexpr float axisLength{ 2.2f };
         // The stage sorts parts by distance, so an axis in one piece would show through a box.
         constexpr int axisSegments{ 11 };
-        constexpr auto red = ui::Color::Rgb(0xC0392B);
         constexpr auto green = ui::Color::Rgb(0x229954);
         constexpr auto blue = ui::Color::Rgb(0x1F5FBF);
         // Keeps a face that turns away from the light readable.
@@ -31,7 +30,7 @@ namespace lab::lesson
         stage = Stage{};
         stage.Lights().fill = fillLight;
         const auto root = stage.Graph().AddFrame(NodeId{});
-        AddAxis(stage, root, { 1.0f, 0.0f, 0.0f }, red, "x");
+        AddAxis(stage, root, { 1.0f, 0.0f, 0.0f }, counterexampleRed, "x");
         AddAxis(stage, root, { 0.0f, 1.0f, 0.0f }, green, "y");
         AddAxis(stage, root, { 0.0f, 0.0f, 1.0f }, blue, "z");
         return root;
@@ -39,7 +38,7 @@ namespace lab::lesson
 
     void MarkCounterexample(Stage& stage, NodeId root, Vector3 position)
     {
-        AddSphere(stage, root, markerRadius, stage.AddMaterial(materials::Matte(red)), Transform3::Translation(position));
+        AddSphere(stage, root, markerRadius, stage.AddMaterial(materials::Matte(counterexampleRed)), Transform3::Translation(position));
         stage.AddLabel(root, position, "Counterexample");
     }
 }

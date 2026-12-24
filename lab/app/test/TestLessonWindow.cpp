@@ -1,6 +1,9 @@
+#include "lab/app/LessonPanel.hpp"
 #include "lab/app/LessonWindow.hpp"
+#include "lab/catalogue/Catalogue.hpp"
 #include "lab/determinant/DeterminantLesson.hpp"
 #include "lab/implication/ImplicationLesson.hpp"
+#include "lab/quantifier/QuantifierLesson.hpp"
 #include "ui/backend/qt/QtPaintedWidget.hpp"
 #include <QAbstractButton>
 #include <QAction>
@@ -8,8 +11,10 @@
 #include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QLabel>
+#include <QLayout>
 #include <QListWidget>
 #include <QRadioButton>
+#include <QScrollArea>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -90,6 +95,37 @@ TEST_F(TestLessonWindow, commit_needs_an_answer)
     EXPECT_FALSE(Find<QAbstractButton>("primary").isEnabled());
     window.findChildren<QRadioButton*>().at(1)->click();
     EXPECT_TRUE(Find<QAbstractButton>("primary").isEnabled());
+}
+
+TEST_F(TestLessonWindow, no_step_of_any_lesson_is_wider_than_its_panel)
+{
+    lab::catalogue::Catalogue catalogue{ 5 };
+    for (auto* each : catalogue.Lessons())
+        for (std::uint32_t seed = 0; seed < 10; ++seed)
+        {
+            lab::app::LessonPanel panel;
+            panel.resize(panel.minimumWidth(), 800);
+            panel.show();
+            const auto* area = panel.findChild<QScrollArea*>();
+            do
+            {
+                panel.ShowStep(*each);
+                QCoreApplication::processEvents();
+                EXPECT_LE(area->widget()->minimumSizeHint().width(), panel.minimumWidth() - 2 * panel.layout()->contentsMargins().left())
+                    << each->Text().id << " step " << static_cast<int>(each->Runner().Current());
+            } while (each->OpenProof() || each->Next() || each->Commit(0));
+            each->Repeat(seed);
+        }
+}
+
+TEST_F(TestLessonWindow, a_click_on_the_text_chooses_the_answer)
+{
+    Click("primary");
+    QTest::mouseClick(&Find<QLabel>("answer1"), Qt::LeftButton);
+
+    EXPECT_TRUE(window.findChildren<QRadioButton*>().at(1)->isChecked());
+    EXPECT_TRUE(Find<QAbstractButton>("primary").isEnabled());
+    EXPECT_FALSE(window.findChildren<QRadioButton*>().at(1)->accessibleName().isEmpty());
 }
 
 TEST_F(TestLessonWindow, controls_unlock_after_the_commit)
@@ -335,6 +371,23 @@ TEST_F(TestLessonWindow, a_hidden_control_appears_after_the_answer)
     other.findChildren<QRadioButton*>().first()->click();
     other.findChild<QAbstractButton*>("primary")->click();
     EXPECT_TRUE(x->isVisible());
+}
+
+TEST_F(TestLessonWindow, a_control_that_counts_shows_whole_numbers)
+{
+    lab::quantifier::QuantifierLesson quantifier{ 5 };
+    lab::app::LessonWindow other{ { &quantifier } };
+    other.SetAnimations(false);
+    other.findChild<QAbstractButton*>("primary")->click();
+    other.findChildren<QRadioButton*>().first()->click();
+    other.findChild<QAbstractButton*>("primary")->click();
+    auto* count = other.findChild<QDoubleSpinBox*>("control4");
+    EXPECT_EQ(count->text(), "100");
+    count->stepUp();
+
+    EXPECT_EQ(count->text(), "110");
+    EXPECT_FLOAT_EQ(quantifier.Values()[4], 110.0f);
+    EXPECT_EQ(other.findChild<QDoubleSpinBox*>("control3")->text(), "1.8");
 }
 
 TEST_F(TestLessonWindow, the_hypothesis_changes_the_limits_and_values_of_the_controls)

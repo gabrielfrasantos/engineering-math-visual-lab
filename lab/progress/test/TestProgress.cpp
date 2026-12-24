@@ -21,7 +21,7 @@ namespace
 
         lab::catalogue::Catalogue catalogue{ 5 };
         lab::lesson::Lesson& first{ *catalogue.Lessons()[0] };
-        lab::lesson::Lesson& second{ *catalogue.Lessons()[1] };
+        lab::lesson::Lesson& second{ *catalogue.Lessons()[2] };
         Progress progress{ catalogue.Lessons() };
     };
 }
@@ -63,8 +63,8 @@ TEST_F(TestProgress, a_new_start_restores_every_lesson)
     EXPECT_THAT(other.Load(saved, 3), testing::IsEmpty());
 
     EXPECT_EQ(restarted.Lessons()[0]->Runner().Current(), Step::test);
-    EXPECT_EQ(restarted.Lessons()[1]->Runner().Current(), Step::predict);
-    EXPECT_EQ(other.OpenLesson(), 1u);
+    EXPECT_EQ(restarted.Lessons()[2]->Runner().Current(), Step::predict);
+    EXPECT_EQ(other.OpenLesson(), 2u);
     EXPECT_EQ(other.Current(), saved);
 }
 

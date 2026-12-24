@@ -1,0 +1,10 @@
+lab_add_test(lab.quantifier_test
+    SOURCES
+        TestQuantifierLesson.cpp
+        TestQuestions.cpp
+        TestSample.cpp
+        TestScene.cpp
+    LINK
+        lab.quantifier
+        ui.backend.recording
+)

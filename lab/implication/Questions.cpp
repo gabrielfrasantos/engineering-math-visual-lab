@@ -10,6 +10,7 @@ namespace lab::implication
     namespace
     {
         using lesson::FormatNumber;
+        using shapes::InWords;
 
         constexpr float margin{ 0.1f };
         constexpr std::array<const char*, 3> answerTexts{ "Always.", "For some points, but not for all.", "Never." };
@@ -64,11 +65,6 @@ namespace lab::implication
         bool IsClear(const Numbers& numbers)
         {
             return IsClear(numbers.corner, numbers.radius, false, true) && IsClear(numbers.outside, numbers.radius, false, false) && IsClear(numbers.inside, numbers.radius, true, true);
-        }
-
-        std::string InWords(const Point& point)
-        {
-            return "(" + FormatNumber(point.at(0, 0)) + ", " + FormatNumber(point.at(1, 0)) + ", " + FormatNumber(point.at(2, 0)) + ")";
         }
 
         std::string CornerInWords(const Numbers& numbers)

@@ -2,9 +2,9 @@
 title: "Engineering Math Visual Lab Design"
 type: design
 status: approved
-version: 0.4.0
+version: 0.5.0
 component: "tool-visual-lab"
-date: 2026-12-23
+date: 2026-12-24
 ---
 
 | Field     | Value                              |
@@ -12,9 +12,9 @@ date: 2026-12-23
 | Title     | Engineering Math Visual Lab Design |
 | Type      | design                             |
 | Status    | approved                           |
-| Version   | 0.4.0                              |
+| Version   | 0.5.0                              |
 | Component | tool-visual-lab                    |
-| Date      | 2026-12-23                         |
+| Date      | 2026-12-24                         |
 
 > **Implementation-blind document**: it describes behaviour, structure and responsibilities, not code.
 
@@ -114,7 +114,8 @@ The app installs with two tracks. The *control* and *signals* tracks follow, and
 
 F1 also shows three neighbours of the claim: the converse, the inverse and the contrapositive. Only the
 contrapositive is always equivalent to the claim. F1 hides the point while a question is open, because the place of the
-point gives the answer away. F5 proves its one claim directly, by contrapositive and by contradiction.
+point gives the answer away. F2 uses the same ball and box. Its random points all agree with the claim, and one corner
+does not. F5 proves its one claim directly, by contrapositive and by contradiction.
 A *recipe* is the app's word for a set of weights in a linear combination. F5 introduces the formal term.
 
 **Track 1 final problem.** The app states a false claim: "Any three arrows reach every point in space." The learner:
@@ -170,7 +171,7 @@ true vector from known poses. Each step needs one lesson:
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Two lessons in full
+### Part E — Three lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -201,6 +202,22 @@ The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
 | Prove   | Five lines. The third one names the hypothesis: "r is at most 1. Why: The ball fits in the box." |
 | Keep    | "An 'if … then' claim promises its 'then' part only when its 'if' part is true. The contrapositive is the same claim in other words. The converse is another claim and needs its own proof." |
 | Check   | A drawn radius, and another place: a point outside the box, in the ball or outside the ball. |
+
+**F2 Every and some:** the ball and the box of F1. The ball now reaches the corners of the box.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Proposition.** If the ball reaches the corners of the box, every point of the box is in the ball." |
+| Predict | "The ball has radius 1.8. A computer drew 100 random points of the box. All 100 are in the ball. What do these 100 points alone prove?" *Every point of the box is in the ball. Most points of the box are in the ball. At least one point of the box is in the ball. Nothing.* |
+| Verdict | "Wrong. You treated examples as a proof. One point in the ball proves 'at least one'. The same 100 points are also in a ball of radius 1.7, but the corner (1, 1, 1) is not: its distance is 1.732." *(for "Every")* |
+| Test    | What proves and what ends an "every" claim and a "some" claim, then: "Move the point as far from the centre as the box allows." |
+| Break   | "Switch 'the ball reaches the corners' off. Compare the random points with the corner." All random points stay in the ball. The corner is a counterexample. |
+| Prove   | Six lines. The fifth one names the hypothesis: "The ball reaches the corners." |
+| Keep    | "Examples prove an 'every' claim only if they leave nothing out. One counterexample ends it. A 'some' claim is the reverse: one example proves it, and only an argument for every point ends it." |
+| Check   | One of three: the least that ends an "every" claim, the least that proves a "some" claim, or what ends a "some" claim. |
+
+The learner chooses how many random points the scene shows and can draw new ones. In a ball of radius 1.7, about one
+point in 18 000 is outside, so random points do not find the counterexample in practice. The learner finds it by reason.
 
 ### Part F — The scene
 

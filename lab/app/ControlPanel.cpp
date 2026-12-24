@@ -25,8 +25,9 @@ namespace lab::app
             control->setObjectName(QString("control%1").arg(index));
             control->setAccessibleName(name);
             control->setRange(static_cast<double>(group.minimum), static_cast<double>(group.maximum));
-            control->setSingleStep(0.1);
-            control->setDecimals(1);
+            // First: the range rounds to these decimals.
+            control->setDecimals(group.step < 1.0f ? 1 : 0);
+            control->setSingleStep(group.step < 1.0f ? 0.1 : static_cast<double>(group.step));
             control->setLocale(QLocale::c());
             return control;
         }
