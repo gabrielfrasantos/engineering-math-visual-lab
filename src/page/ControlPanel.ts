@@ -134,7 +134,7 @@ export class ControlPanel
     {
         const unlocked = lesson.Runner().ControlsUnlocked();
         const complete = lesson.Runner().Current() === "complete";
-        this.lock.textContent = unlocked ? "The controls are unlocked." : complete ? "The lesson is complete. The controls are locked." : "Locked. Commit an answer first.";
+        this.lock.textContent = unlocked ? "The controls are unlocked." : complete ? "The controls are locked." : "Locked. Commit an answer first.";
         this.groupList.classList.toggle("locked", !unlocked);
         let first = 0;
         lesson.Controls().forEach((group, i) =>

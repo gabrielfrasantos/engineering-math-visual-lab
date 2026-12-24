@@ -7,13 +7,14 @@ import { EmptyRecord, Read, type Record, Write } from "../src/progress/Record";
 import { recordKey, Session, setAsideKey, type Shelf } from "../src/progress/Session";
 import { AdvanceTo } from "./Helpers";
 
-const text = `engineering-math-visual-lab-progress 1
+const text = `engineering-math-visual-lab-progress 2
 open determinant
 lesson determinant test open 5 1 1 6 2 -
 lesson implication complete complete 0 4294967295 2 77 12 0
 attempt implication predict 0 2 wrong 1766500000
 attempt implication check 77 0 right 1766500100
-end 6
+attempt implication review 78 1 wrong 1767104900
+end 7
 `;
 const record: Record = {
     openLesson: "determinant",
@@ -23,13 +24,19 @@ const record: Record = {
     ]),
     attempts: [
         { lesson: "implication", step: "predict", seed: 0, chosen: 2, right: false, time: 1766500000 },
-        { lesson: "implication", step: "check", seed: 77, chosen: 0, right: true, time: 1766500100 }
+        { lesson: "implication", step: "check", seed: 77, chosen: 0, right: true, time: 1766500100 },
+        { lesson: "implication", step: "review", seed: 78, chosen: 1, right: false, time: 1767104900 }
     ]
 };
 
 describe("the text of a record", () =>
 {
-    it("is the text of the desktop version", () =>
+    it("reads the record of version 1, which the desktop version wrote too", () =>
+    {
+        expect(Read(text.replace("progress 2", "progress 1"))).toEqual({ status: "good", record });
+    });
+
+    it("keeps every entry", () =>
     {
         expect(Write(record)).toBe(text);
         expect(Read(text)).toEqual({ status: "good", record });
@@ -71,7 +78,7 @@ describe("the text of a record", () =>
 
     it("tells a newer version, whatever follows", () =>
     {
-        expect(Read("engineering-math-visual-lab-progress 2\nunknown things\n").status).toBe("newerVersion");
+        expect(Read("engineering-math-visual-lab-progress 3\nunknown things\n").status).toBe("newerVersion");
         expect(Read("engineering-math-visual-lab-progress 0\nopen -\nend 2\n").status).toBe("unreadable");
         expect(Read("something else 2\n").status).toBe("unreadable");
     });
@@ -164,7 +171,7 @@ describe("a session", () =>
     const Open = () =>
     {
         const lessons = MakeLessons(5);
-        return { lessons, session: new Session(lessons, shelf, { Seed: () => ++seed, Now: () => 1766500000 }) };
+        return { lessons, session: new Session(lessons, MakeLessons(5), shelf, { Seed: () => ++seed, Now: () => 1766500000 }) };
     };
     beforeEach(() =>
     {
@@ -241,7 +248,7 @@ describe("a session", () =>
 
     it("does not change the record of a newer version", () =>
     {
-        const newer = "engineering-math-visual-lab-progress 2\nunknown things\n";
+        const newer = "engineering-math-visual-lab-progress 3\nunknown things\n";
         shelf.texts.set(recordKey, newer);
         const { lessons, session } = Open();
         session.Start();
@@ -308,7 +315,7 @@ describe("a session", () =>
     {
         const { lessons, session } = Open();
         session.Start();
-        const newer = "engineering-math-visual-lab-progress 2\n";
+        const newer = "engineering-math-visual-lab-progress 3\n";
         shelf.texts.set(recordKey, newer);
         expect(session.Follow()).toBe(true);
         session.NoteOpen(lessons[1]!);
@@ -328,7 +335,7 @@ describe("a session", () =>
         const { lessons, session } = Open();
         session.Start();
         const before = session.Export();
-        expect([session.CheckImport("hello"), session.CheckImport("engineering-math-visual-lab-progress 2\n"), session.CheckImport(exported)]).toEqual(["unreadable", "newerVersion", "good"]);
+        expect([session.CheckImport("hello"), session.CheckImport("engineering-math-visual-lab-progress 3\n"), session.CheckImport(exported)]).toEqual(["unreadable", "newerVersion", "good"]);
         session.Import("hello");
         expect(session.Export()).toBe(before);
         expect(session.Import(exported)).toBe(lessons[1]);

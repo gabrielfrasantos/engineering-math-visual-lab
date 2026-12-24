@@ -5,7 +5,7 @@ import { type Step, steps } from "../lesson/Runner";
 export interface Attempt
 {
     lesson: string;
-    step: "predict" | "check";
+    step: "predict" | "check" | "review";
     seed: number;
     chosen: number;
     right: boolean;
@@ -23,7 +23,9 @@ export interface Record
 export type ReadResult = { status: "good"; record: Record } | { status: "newerVersion" | "unreadable" };
 
 const header = "engineering-math-visual-lab-progress";
-const version = 1;
+// Version 1 has no reviews. A page of version 1 cannot read them, so it must see a newer number.
+const version = 2;
+const oldestVersion = 1;
 const nothing = "-";
 const largestWord = 0xffffffff;
 const unreadable: ReadResult = { status: "unreadable" };
@@ -101,7 +103,7 @@ function AddAttempt(words: readonly string[], record: Record): boolean
     const time = ToNumber(words[6], Number.MAX_SAFE_INTEGER);
     if (words.length !== 7 || !lesson || seed === undefined || chosen === undefined || time === undefined)
         return false;
-    if ((step !== "predict" && step !== "check") || (result !== "right" && result !== "wrong"))
+    if ((step !== "predict" && step !== "check" && step !== "review") || (result !== "right" && result !== "wrong"))
         return false;
 
     record.attempts.push({ lesson, step, seed, chosen, right: result === "right", time });
@@ -139,7 +141,7 @@ export function Read(text: string): ReadResult
         return { status: "newerVersion" };
 
     const ending = lines.pop();
-    if (found !== version || ending !== "" || lines.length < 3 || lines.at(-1) !== `end ${lines.length - 1}`)
+    if (found < oldestVersion || ending !== "" || lines.length < 3 || lines.at(-1) !== `end ${lines.length - 1}`)
         return unreadable;
 
     const record = EmptyRecord();

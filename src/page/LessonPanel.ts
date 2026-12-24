@@ -15,6 +15,22 @@ export const stepNames: Record<Step, { title: string; primary: string }> = {
     complete: { title: "Complete", primary: "Repeat with new numbers" }
 };
 
+// What the panel shows around the question of a step.
+export interface StepWords
+{
+    title: string;
+    primary: string;
+    // Empty when the step has one button only.
+    secondary: string;
+    paragraphs: Paragraph[];
+}
+
+function WordsOf(lesson: Lesson): StepWords
+{
+    const step = lesson.Runner().Current();
+    return { ...stepNames[step], secondary: step === "break" ? "Show the proof" : "", paragraphs: lesson.Paragraphs() };
+}
+
 // A double tap must not skip the verdict of the next step.
 const pauseMilliseconds = 450;
 
@@ -36,30 +52,30 @@ export class LessonPanel
     private readonly secondary = Find<HTMLButtonElement>("#secondary");
     private pause = 0;
 
-    constructor(advance: () => void, openProof: () => void)
+    constructor(advance: () => void, leave: () => void)
     {
         this.primary.addEventListener("click", advance);
-        this.secondary.addEventListener("click", openProof);
+        this.secondary.addEventListener("click", leave);
         this.answers.addEventListener("change", () => this.Enable(true));
     }
 
-    ShowStep(lesson: Lesson): void
+    ShowStep(lesson: Lesson, words = WordsOf(lesson)): void
     {
         const { track, place, title } = lesson.text;
-        const step = lesson.Runner().Current();
         const question = lesson.Runner().OpenQuestion();
         this.place.textContent = `${track} ${place} · ${title}`;
-        this.step.textContent = stepNames[step].title;
-        this.primary.textContent = stepNames[step].primary;
-        this.secondary.hidden = step !== "break";
-        this.ShowParagraphs(lesson);
+        this.step.textContent = words.title;
+        this.primary.textContent = words.primary;
+        this.secondary.textContent = words.secondary;
+        this.secondary.hidden = words.secondary === "";
+        this.ShowParagraphs(lesson, words);
         this.ShowAnswers(question);
         this.Pause(question === undefined);
     }
 
-    ShowParagraphs(lesson: Lesson): void
+    ShowParagraphs(lesson: Lesson, words = WordsOf(lesson)): void
     {
-        const paragraphs = lesson.Paragraphs().filter((paragraph) => paragraph.text !== "").map(MakeParagraph);
+        const paragraphs = words.paragraphs.filter((paragraph) => paragraph.text !== "").map(MakeParagraph);
         const extras = lesson.Runner().Current() === "keep" ? this.MakeExtras(lesson) : [];
         this.paragraphs.replaceChildren(...paragraphs, ...extras);
     }

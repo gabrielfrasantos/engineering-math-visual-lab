@@ -1,6 +1,7 @@
 import type { Lesson } from "../lesson/Lesson";
 import { Progress } from "./Progress";
 import { EmptyRecord, Read, type Record, Write } from "./Record";
+import { DaysLeft, Due } from "./Schedule";
 
 // The storage of the browser. It never throws: it can be missing, full or erased.
 export interface Shelf
@@ -40,7 +41,8 @@ export class Session
     // A record that this page must not change and could not set aside.
     private untouched: string | undefined;
 
-    constructor(lessons: readonly Lesson[], private readonly shelf: Shelf, private readonly surroundings: Surroundings)
+    // A review runs on its own copy of the lesson, so the learner keeps the place in the lesson.
+    constructor(lessons: readonly Lesson[], private readonly reviews: readonly Lesson[], private readonly shelf: Shelf, private readonly surroundings: Surroundings)
     {
         this.progress = new Progress(lessons);
     }
@@ -71,6 +73,37 @@ export class Session
     {
         this.progress.NoteAnswer(lesson, this.surroundings.Now());
         this.Save();
+    }
+
+    DueCount(): number
+    {
+        return this.DueReviews().length;
+    }
+
+    IsDue(review: Lesson): boolean
+    {
+        return this.DueReviews().includes(review);
+    }
+
+    // The claim with the oldest due date, with an open question. Undefined when no claim is due.
+    NextReview(): Lesson | undefined
+    {
+        const review = this.DueReviews()[0];
+        review?.StartReview(this.surroundings.Seed(), this.progress.Schedule().get(review.text.id)!.seed!);
+        return review;
+    }
+
+    NoteReview(review: Lesson): void
+    {
+        this.progress.NoteReview(review, this.surroundings.Now());
+        this.Save();
+    }
+
+    // 0 when the claim is due. Undefined when it does not come back.
+    DaysUntilReview(lesson: Lesson): number | undefined
+    {
+        const entry = this.progress.Schedule().get(lesson.text.id);
+        return entry && DaysLeft(entry, this.surroundings.Now());
     }
 
     // Takes over what another page of the same browser saved. Returns true when that changed something on this page.
@@ -138,6 +171,11 @@ export class Session
         this.shelf.Put(setAsideKey, "");
         this.Replace(EmptyRecord());
         return this.progress.OpenLesson();
+    }
+
+    private DueReviews(): Lesson[]
+    {
+        return Due(this.progress.Schedule(), this.surroundings.Now()).map((id) => this.reviews.find((review) => review.text.id === id)!);
     }
 
     private Replace(record: Record): void

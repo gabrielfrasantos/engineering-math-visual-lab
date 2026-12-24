@@ -16,7 +16,7 @@ function Now(): number
 }
 
 const lessons = MakeLessons(Seed());
-const page = new LessonPage(lessons, new Session(lessons, browserShelf, { Seed, Now }), Seed);
+const page = new LessonPage(lessons, new Session(lessons, MakeLessons(Seed()), browserShelf, { Seed, Now }), Seed);
 
 function StartStage(StageType: typeof Stage): void
 {

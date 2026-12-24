@@ -190,6 +190,15 @@ export abstract class Lesson
         this.EnterStep();
     }
 
+    // Opens a check question that differs from the question of an earlier seed. Only for a copy of the lesson that runs reviews.
+    StartReview(seed: number, earlier: number): void
+    {
+        this.check = PoseAnother((drawn) => this.PoseCheck(drawn), seed, this.PoseCheck(earlier));
+        this.runner = new Runner(this.prediction.question, this.check.question);
+        this.runner.Resume("check", this.prediction.question.right, undefined);
+        this.UseValuesOfStep();
+    }
+
     // Forgets every answer and the completion. The seed drives a new check question.
     StartOver(seed: number): void
     {

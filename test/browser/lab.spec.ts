@@ -188,6 +188,95 @@ test("export, erase and import bring the progress back", async ({ page }) =>
     expect(await page.evaluate((key) => localStorage.getItem(key), recordKey)).toBe(record);
 });
 
+async function LoadRecord(page: Page, answers: string[]): Promise<void>
+{
+    const lines = ["engineering-math-visual-lab-progress 2", "open quantifier", ...answers.map((answer) => "attempt " + answer)];
+    await page.evaluate(([key, text]) => localStorage.setItem(key!, text!), [recordKey, [...lines, `end ${lines.length}`, ""].join("\n")]);
+    await page.reload();
+}
+
+test("the learner reviews the claims that are due and returns to the lesson", async ({ page }) =>
+{
+    await expect(page.locator("#due")).toBeHidden();
+    await LoadRecord(page, ["implication check 3 0 wrong 1766500000", "axioms check 4 0 right 1766500000", "determinant predict 0 0 wrong 1766500000"]);
+    await expect(page.locator("#due")).toContainText("2 claims are due. Do them first.");
+    await expect(page.locator("#step")).toContainText("Step 1 of 7");
+    await page.locator("#due button").click();
+
+    for (const [place, title, next] of [["Review 1 of 2", "If … then", "Next review"], ["Review 2 of 2", "Axioms and definitions", "Back to the lesson"]] as const)
+    {
+        await expect(page.locator("#step")).toHaveText(place);
+        await expect(page.locator("#place")).toContainText(title);
+        await expect(page.locator("#due")).toBeHidden();
+        await expect(page.locator("#step")).toBeInViewport();
+        await ExpectNoSidewaysScroll(page);
+        await Advance(page);
+        await expect(page.locator("#step")).toHaveText(place);
+        await expect(page.locator("#paragraphs .verdict")).toContainText(/^(Right|Wrong)\./);
+        await expect(page.locator("#paragraphs")).toContainText("This claim comes back in");
+        await expect(page.locator("#primary")).toHaveText(next);
+        await page.click("#primary");
+    }
+    await expect(page.locator("#place")).toContainText("Every and some");
+    await expect(page.locator("#step")).toContainText("Step 1 of 7");
+    await expect(page.locator("#due")).toBeHidden();
+    expect((await page.evaluate((key) => localStorage.getItem(key), recordKey))!.match(/review/g)).toHaveLength(2);
+});
+
+test("the lesson list keeps its titles whole beside the date of the review", async ({ page }) =>
+{
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const title of titles)
+    {
+        await OpenLesson(page, title);
+        await GoTo(page, "Complete");
+    }
+    await page.click("#openLessons");
+    await expect(page.locator("#lessonList small")).toHaveText(titles.map(() => /^complete, back in [17] days?$/));
+    for (const title of await page.locator("#lessonList button span").all())
+        expect((await title.boundingBox())!.height).toBeLessThan(60);
+});
+
+test("the learner stops after a review and does the rest later", async ({ page }) =>
+{
+    await LoadRecord(page, ["implication check 3 0 wrong 1766500000", "axioms check 4 0 wrong 1766500001"]);
+    await page.locator("#due button").click();
+    await Advance(page);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.locator("#place")).toContainText("Every and some");
+    await expect(page.locator("#due")).toContainText("1 claim is due. Do it first.");
+    await page.reload();
+    await expect(page.locator("#due")).toContainText("1 claim is due. Do it first.");
+});
+
+test("the way back leads to the lesson, also when another claim becomes due", async ({ page }) =>
+{
+    await page.clock.install({ time: 1766500000_000 });
+    await LoadRecord(page, ["implication check 3 0 wrong 1766400000", "axioms check 4 0 wrong 1766450000"]);
+    await page.locator("#due button").click();
+    await Advance(page);
+    await expect(page.locator("#primary")).toHaveText("Back to the lesson");
+    await page.clock.fastForward("24:00:00");
+    await page.click("#primary");
+    await expect(page.locator("#place")).toContainText("Every and some");
+    await expect(page.locator("#step")).toContainText("Step 1 of 7");
+    await expect(page.locator("#due")).toContainText("due.");
+});
+
+test("a review that another tab answers closes", async ({ page, context }) =>
+{
+    await LoadRecord(page, ["implication check 3 0 wrong 1766500000"]);
+    const second = await context.newPage();
+    await second.goto("/");
+    for (const each of [page, second])
+        await each.locator("#due button").click();
+    await expect(page.locator("#step")).toHaveText("Review 1 of 1");
+    await Advance(second);
+    await expect(page.locator("#step")).toContainText("Step 1 of 7");
+    await expect(page.locator("#due")).toBeHidden();
+    await expect(second.locator("#step")).toHaveText("Review 1 of 1");
+});
+
 test("the lesson works in a browser without storage", async ({ page }) =>
 {
     await page.addInitScript(() => Object.defineProperty(window, "localStorage", { get: () => { throw new Error("blocked"); } }));

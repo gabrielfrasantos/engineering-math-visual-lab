@@ -1,5 +1,11 @@
-import type { Lesson } from "../lesson/Lesson";
+import type { Bookmark, Lesson } from "../lesson/Lesson";
 import { EmptyRecord, type Record } from "./Record";
+import { type Entry, MakeSchedule } from "./Schedule";
+
+function IsAt(lesson: Lesson, mark: Bookmark): boolean
+{
+    return JSON.stringify(lesson.Mark()) === JSON.stringify(mark);
+}
 
 // Moves the state between the lessons and a record.
 export class Progress
@@ -19,7 +25,8 @@ export class Progress
             const mark = record.bookmarks.get(lesson.text.id);
             if (mark === undefined)
                 lesson.StartOver(seed);
-            else if (!lesson.Resume(mark))
+            // A lesson with the same bookmark keeps its controls.
+            else if (!IsAt(lesson, mark) && !lesson.Resume(mark))
                 startedAgain.push(lesson.text.title);
         }
         return startedAgain;
@@ -38,6 +45,21 @@ export class Progress
         const attempt = check ?? runner.Prediction();
         if (attempt !== undefined)
             this.record.attempts.push({ lesson: lesson.text.id, step: check ? "check" : "predict", ...attempt, time });
+    }
+
+    // Call after the commit of a review.
+    NoteReview(review: Lesson, time: number): void
+    {
+        const attempt = review.Runner().Check();
+        if (attempt !== undefined)
+            this.record.attempts.push({ lesson: review.text.id, step: "review", ...attempt, time });
+    }
+
+    // Holds only lessons that this page knows.
+    Schedule(): Map<string, Entry>
+    {
+        const known = new Set(this.lessons.map((lesson) => lesson.text.id));
+        return MakeSchedule(this.record.attempts.filter((attempt) => known.has(attempt.lesson)));
     }
 
     // The lesson that was open last, or the first.

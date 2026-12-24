@@ -30,7 +30,7 @@ date: 2026-12-24
 - Making the learner commit to a prediction before the controls unlock
 - Judging each prediction in plain words, with numbers that the app computes
 - Letting the learner break one hypothesis and see what the claim no longer guarantees
-- Bringing wrong predictions back later with new numbers
+- Bringing each claim back later with new numbers, and a wrong answer sooner
 - Closing each track with one problem that needs every lesson of the track
 - Keeping the learner's progress in the learner's own browser
 - Running as a web page on a phone, a tablet and a computer, without an installation
@@ -314,18 +314,26 @@ The app computes each correct answer when it asks the question. A lesson text ne
 
 ### Part H — Review
 
-Every wrong prediction, and every wrong check answer, enters the review queue.
+Every claim comes back at least once. A claim that went wrong comes back sooner.
 
-| Event                                  | Effect                                                            |
-|----------------------------------------|-------------------------------------------------------------------|
-| A wrong answer enters the queue        | The claim is due after 1 day                                      |
-| A right review answer                  | The interval grows: 1, 3, 7, then 21 days                         |
-| A wrong review answer                  | The interval returns to 1 day                                     |
-| A right answer at 21 days              | The claim leaves the queue                                        |
-| The same claim goes wrong again        | One entry per claim: the interval returns to 1 day                |
+| Event                                                      | Effect                                                  |
+|------------------------------------------------------------|---------------------------------------------------------|
+| A lesson ends for the first time, with no wrong answer     | The claim is due after 7 days                           |
+| A wrong prediction, check or review answer                 | The claim is due after 1 day                            |
+| A right check answer in a repeat, while the claim waits    | The same wait starts again                              |
+| A right review answer                                      | The interval grows: 1, 3, 7, then 21 days               |
+| A right review answer at 21 days                           | The claim leaves the reviews                            |
+| A wrong answer to a claim that left                        | The claim is due after 1 day                            |
 
-- A review asks for the same claim with new numbers. A review never repeats the numbers of the previous attempt.
-- At start-up the app says what is due: "Two claims are due. Do them first." The learner can continue without them.
+- A review asks the check question of the lesson with new numbers. It never repeats the numbers of the last check or review.
+  The prediction is not used: in most lessons its right answer is always the same.
+- A claim comes back only after its lesson is complete.
+- While claims are due, the page says so above the lesson: "2 claims are due. Do them first." The learner can continue without them.
+- A review starts with the oldest due date. After each answer the learner goes on or stops.
+- The verdict of a review repeats the claim and its takeaway, and says when the claim comes back.
+- A review does not change the step, the numbers or the completion of the lesson. An open review question is not kept:
+  the next visit asks with other numbers.
+- The lesson list says when each complete lesson comes back.
 - The final problem of a track opens when all lessons of the track are complete.
 
 ### Part I — Progress
@@ -338,8 +346,10 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 - The app asks the browser to keep the record. A browser can still delete it, so the app offers the export.
 - The app sets an unreadable record aside, starts with empty progress and lets the learner copy the old record.
   A second unreadable record does not replace the first.
+- The record holds each answer with its time. The dates of the reviews follow from these answers, so they are not stored.
 - An older version of the page does not change a record from a newer version. It says so and runs without saving.
 - Two open pages share one record. When one page saves a new step or answer, the other page takes it over.
+  A lesson that did not change keeps its controls.
 - If a save fails, the app says so, keeps the progress in memory and tries again at the next step.
 - The record is plain text. Its last line counts the lines, so the app detects a record that is cut short.
   The app also imports a record of the earlier desktop app.
@@ -393,9 +403,9 @@ Every wrong prediction, and every wrong check answer, enters the review queue.
 | Lesson          | Keep               | One sentence, embedded use, algorithm page if one exists, code extract | The code extract comes from the toolbox            |
 | Question        | Answers            | One right answer and two to four wrong answers                | Each wrong answer names its misconception          |
 | Question        | Numbers            | Ranges, margin and a fixed fallback set                       | The fallback set is outside the margin             |
-| Attempt         | Result             | Lesson, step, seed, chosen answer, verdict, time              | Written at commit                                  |
+| Attempt         | Result             | Lesson, step or review, seed, chosen answer, verdict, time    | Written at commit                                  |
 | Bookmark        | Position           | Lesson, step, completion, seeds, fingerprints, answers        | One per lesson                                     |
-| Review entry    | Schedule           | Claim, interval in days, due date                             | At most one entry per claim                        |
+| Review entry    | Schedule           | Claim, interval in days, due date                             | At most one entry per claim. Computed from the attempts |
 | Progress record | Version            | Version of the record layout                                  | A newer version is read-only for an older app      |
 
 ---
@@ -442,7 +452,7 @@ sequenceDiagram
     Learner->>Lesson: Commit an answer
     Lesson->>Progress: Store the attempt
     opt Answer is wrong
-        Lesson->>Progress: Add the claim to the review queue
+        Lesson->>Progress: The claim is due after 1 day
     end
     Lesson->>Scene: Unlock the controls
     Lesson->>Learner: Verdict, misconception, number
