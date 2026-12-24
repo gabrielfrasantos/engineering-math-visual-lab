@@ -16,12 +16,23 @@ interface Pair
 type Tenths = readonly [number, number, number];
 const longArrows: readonly [Tenths, ...Tenths[]] = [[7, 4, 4], [8, 1, 4], [9, 2, 6], [7, 6, 6], [8, 4, 1]];
 const shortArrows: readonly [Tenths, ...Tenths[]] = [[4, 2, 4], [2, 4, 4], [6, 2, 3], [6, 3, 2], [3, 6, 2], [2, 6, 3]];
-// These also have a length in whole tenths when z counts as negative.
-const steepArrows: readonly [Tenths, ...Tenths[]] = [[7, 4, 4], [8, 1, 4], [9, 2, 6], [7, 6, 6]];
-const steepShortArrows: readonly [Tenths, ...Tenths[]] = [[4, 2, 4], [2, 4, 4], [2, 1, 2], [1, 2, 2]];
+// These have a length in whole tenths when z counts as negative.
+const negativeLongArrows = NegativeArrows(5, 9, 8, 4);
+const negativeShortArrows = NegativeArrows(1, 6, 6, 1);
 const smallestGap = 0.05;
 // How far u · v stays inside its limit when z counts as negative.
 const smallestSpare = 0.01;
+
+function NegativeArrows(firstX: number, lastX: number, lastY: number, shortest: number): Tenths[]
+{
+    const arrows: Tenths[] = [];
+    for (let x = firstX; x <= lastX; ++x)
+        for (let y = 1; y <= lastY; ++y)
+            for (let z = 1; z <= 6; ++z)
+                if (x * x + y * y - z * z >= shortest * shortest && Number.isInteger(Math.sqrt(x * x + y * y - z * z)))
+                    arrows.push([x, y, z]);
+    return arrows;
+}
 
 // x points to the learner's right and y away from it, so that no arrow points at the start view.
 function ToArrow([x, y, z]: Tenths, side: number, up: number): Vector3
@@ -126,14 +137,7 @@ function AskSides(seed: number, random: Random): PosedQuestion
         ` The scene shows another triangle with the sides ${first} and ${second}.`);
 }
 
-function DrawSteep(random: Random): Pair
-{
-    return { u: ToArrow(Pick(random, steepArrows), 1, 1), v: ToArrow(Pick(random, steepShortArrows), Pick(random, [1, -1]), Pick(random, [1, -1])) };
-}
-
-const obeyingFallback: Pair = { u: ToArrow([7, 4, 4], 1, 1), v: ToArrow([4, 2, 4], -1, 1) };
-
-// The rule breaks at the side u + v, or at no side. Each z part differs from 0, so only counting tells which.
+// The rule breaks at the side u + v, or at no side.
 function MeasureNegative({ u, v }: Pair)
 {
     const numbers = Measure(u, v, false);
@@ -142,10 +146,18 @@ function MeasureNegative({ u, v }: Pair)
     return { a, b, sum: sum!, breaks: clear && sum > a + b, obeys: clear && Math.abs(numbers.uv) <= a * b - smallestSpare };
 }
 
+function NegativePairs(breaks: boolean, side: number, up: number): Pair[]
+{
+    const pairs = negativeLongArrows.flatMap((u) => negativeShortArrows.map((v): Pair => ({ u: ToArrow(u, 1, 1), v: ToArrow(v, side, up) })));
+    return pairs.filter((pair) => MeasureNegative(pair)[breaks ? "breaks" : "obeys"]);
+}
+
 function AskNegative(seed: number, random: Random): PosedQuestion
 {
     const breaks = random.Below(2) === 0;
-    const pair = DrawNumbers(seed, DrawSteep, (drawn) => MeasureNegative(drawn)[breaks ? "breaks" : "obeys"], breaks ? fallback : obeyingFallback);
+    // Both answers are equally common for each pair of signs, so no sign tells the answer.
+    const pairs = NegativePairs(breaks, Pick(random, [1, -1]), Pick(random, [1, -1]));
+    const pair = pairs[random.Below(pairs.length)]!;
     const { a, b, sum } = MeasureNegative(pair);
     const prompt = "Suppose that the z part counts as negative. To get u · v, add the x product and the y product, then subtract the z product. The length of u is the square root of u · u. " +
         `u is ${InWords(pair.u)} and v is ${InWords(pair.v)}. Is u + v longer than u and v together?`;

@@ -6,7 +6,7 @@ import { QuantifierLesson } from "../src/quantifier/QuantifierLesson";
 import { CountInBall, DrawPoints } from "../src/quantifier/Sample";
 import { BuildScene } from "../src/quantifier/Scene";
 import { CornerDistance, InWords, Locate } from "../src/shapes/Place";
-import { AdvanceTo, Numbers, Panel, Put, Seeds } from "./Helpers";
+import { AdvanceTo, Labels, Numbers, Panel, Put, Seeds } from "./Helpers";
 
 // A box with five points. Each bit says whether a point has the property of the claim.
 type Statement = (world: number) => boolean;
@@ -312,9 +312,25 @@ describe("the lesson Every and some", () =>
             const limit = Number(prompt.match(/(?:at most|farther than) ([\d.]+) from the centre/)![1]);
             expect(review.Values()[3]).toBe(limit);
             expect(review.HypothesisHolds()).toBe(limit > Math.sqrt(3));
+            const labels = Labels(review);
+            expect(labels.includes("Example")).toBe(limit < Math.sqrt(3) && prompt.includes("“Some point"));
+            expect(labels.includes("Counterexample")).toBe(limit < Math.sqrt(3) && prompt.includes("“Every point"));
+            const looks = review.BuildScene(review.Values()).spheres.map((sphere) => sphere.look);
+            expect(looks.includes("counterexample")).toBe(labels.includes("Counterexample"));
             const counted = prompt.match(/drew (\d+) random points of the box\. (\d+) of them/);
             if (counted)
                 expect(Numbers(review)).toContain(`Random: ${counted[2]} of ${counted[1]} in the ball`);
+        }
+    });
+
+    it("calls the corner a counterexample in the break step, whatever the check asks", () =>
+    {
+        for (const seed of Seeds(20))
+        {
+            const other = new QuantifierLesson(seed);
+            AdvanceTo(other, "break");
+            other.SetHypothesis(false);
+            expect(Labels(other)).toContain("Counterexample");
         }
     });
 

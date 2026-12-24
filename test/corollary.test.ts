@@ -164,24 +164,33 @@ describe("the questions of Theorem to corollary", () =>
 
     it("answer the check about a negative z part as the count does", () =>
     {
-        const found = [0, 0];
-        for (const posed of Checks("counts as negative"))
+        const found = new Map<string, number>();
+        for (const { question, values } of Seeds(1500).map(PoseCheck))
         {
-            const [u, v] = Split(posed.values);
+            if (!question.prompt.includes("counts as negative"))
+                continue;
+            const [u, v] = Split(values);
             const counted = (w: Vector3) => Math.sqrt(w.x ** 2 + w.y ** 2 - w.z ** 2);
             const sides = [u, v, { x: u.x + v.x, y: u.y + v.y, z: u.z + v.z }].map(counted) as [number, number, number];
             const breaks = sides[2] > sides[0] + sides[1];
             expect(Math.abs(sides[2] - sides[0] - sides[1])).toBeGreaterThan(0.04);
-            expect(posed.question.prompt).toContain(`u is ${InWords(u)} and v is ${InWords(v)}.`);
-            expect(RightText(posed)).toBe(breaks ? "Yes. These two arrows break the rule." : "No. These two arrows still obey the rule.");
-            expect(posed.question.fact).toBe(`u has length ${FormatNumber(sides[0])} and v has length ${FormatNumber(sides[1])}, together ${FormatNumber(sides[0] + sides[1])}. ` +
+            expect(question.prompt).toContain(`u is ${InWords(u)} and v is ${InWords(v)}.`);
+            expect(question.answers[question.right]!.text).toBe(breaks ? "Yes. These two arrows break the rule." : "No. These two arrows still obey the rule.");
+            expect(question.fact).toBe(`u has length ${FormatNumber(sides[0])} and v has length ${FormatNumber(sides[1])}, together ${FormatNumber(sides[0] + sides[1])}. ` +
                 `u + v has length ${FormatNumber(sides[2])}. The picture still shows ordinary lengths.`);
-            // A z part of 0 would tell the answer without a count, and so would another side that breaks the rule.
+            // A z part of 0 would tell the answer without a count. Another side that breaks the rule would make “obey” wrong.
             expect(u.z * v.z).not.toBe(0);
             expect(breaks || Math.max(...sides) * 2 <= sides[0] + sides[1] + sides[2]).toBe(true);
-            found[Number(breaks)]! += 1;
+            const key = `${breaks} ${Math.sign(u.y * v.y)} ${Math.sign(u.z * v.z)}`;
+            found.set(key, (found.get(key) ?? 0) + 1);
         }
-        expect(Math.min(...found)).toBeGreaterThan(50);
+        expect(found.size).toBe(8);
+        // No sign tells the answer.
+        for (const signs of ["1 1", "1 -1", "-1 1", "-1 -1"])
+        {
+            const [breaking, obeying] = [found.get("true " + signs)!, found.get("false " + signs)!];
+            expect(Math.max(breaking, obeying) / (breaking + obeying)).toBeLessThan(0.67);
+        }
     });
 
     it("turn v to every side", () =>

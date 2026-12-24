@@ -6,7 +6,7 @@ import type { Scene, Vector3, View } from "../lesson/Scene";
 import { CornerDistance, FromPoint, InWords, Locate, ToPoint, wall } from "../shapes/Place";
 import { type CornerQuestion, PoseCheck, PosePrediction, reachingRadius, shortRadius } from "./Questions";
 import { CountInBall, DrawPoints } from "./Sample";
-import { BuildScene, startView } from "./Scene";
+import { BuildScene, counterexample, example, startView } from "./Scene";
 import { text } from "./Text";
 
 const smallestRadius = 1;
@@ -79,7 +79,7 @@ export class QuantifierLesson extends Lesson
     override BuildScene(shown: readonly number[]): Scene
     {
         const { point, radius, randomPoints } = Read(shown);
-        return BuildScene(point, radius, randomPoints, this.ShowsResult(), this.ShowsBall());
+        return BuildScene(point, radius, randomPoints, this.ShowsResult(), this.ShowsBall(), this.AsksSome() ? example : counterexample);
     }
 
     override RestValues(): readonly number[]
@@ -137,6 +137,11 @@ export class QuantifierLesson extends Lesson
             { style: "body", text: "The claim no longer promises this. The proposition is still true: this ball does not reach the corners." },
             { style: "body", text: "One point outside is a counterexample to another claim: “For every radius, every point of the box is in the ball.”" }
         ];
+    }
+
+    private AsksSome(): boolean
+    {
+        return this.Runner().Current() === "complete" && PoseCheck(this.Mark().check.seed).asksSome === true;
     }
 
     // The ball of a check would show whether it reaches the corners.

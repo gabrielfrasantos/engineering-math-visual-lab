@@ -252,7 +252,7 @@ the origin, so it is a vector space". Why nobody proves the axioms again has one
 | Check   | One of three: whether a reported dot product fits two lengths, what three reported sides say about the theorem, or the triangle rule for two given arrows when z counts as negative. |
 
 A broken hypothesis does not make every triangle fail. The third check stops the wrong step from "not promised" to "false".
-Both arrows then have a z part, so only counting tells the answer. What an error in a proof means has one answer for all numbers,
+Both arrows then have a z part, and no sign tells the answer. What an error in a proof means has one answer for all numbers,
 so no check asks it.
 When z counts as negative, an arrow can have a square below 0. The app then says that the arrow has no length.
 
@@ -267,6 +267,7 @@ The scene uses one visual language in every lesson:
 | Output arrow or solid  | Solid colour, thick, labelled             |
 | Plane                  | Pale and flat. Its edge is only the edge of the picture |
 | Counterexample         | Red marker with the word "Counterexample" |
+| Point that proves a "some" claim | Solid colour, with the word "Example" |
 | Broken hypothesis      | Banner that names the hypothesis          |
 
 - Colour is never the only signal. Every meaning also has a shape, a label or a word.
@@ -327,7 +328,8 @@ The app computes each correct answer when it asks the question. A lesson text ne
 - The numbers of a check decide its right answer. The same words have more than one right answer, so nobody can answer a review
   from memory of the words.
 - While a check is open, the scene hides each part that would show the answer. It hides the same parts for every check of a lesson.
-  After the answer, the scene shows the numbers of the question, also when they break the hypothesis.
+  After the answer, the scene shows the numbers of the question, also when they break the hypothesis. When no scene can show
+  them, the verdict says what the scene shows.
 - Each question defines a margin around its decision boundary. The app rejects and redraws numbers inside the margin.
   A learner therefore never fails because of rounding.
 - After 20 rejected draws the app uses a fixed set of numbers that the lesson supplies.

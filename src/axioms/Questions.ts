@@ -85,7 +85,7 @@ function AskSum(drawn: Numbers, seed: number, random: Random): PosedQuestion
     const sum = Add(u, v);
     const holds = plane.atOrigin === 0;
     const [height, reached] = [HeightAt(plane, sum.x, sum.y), sum.z].map((z) => FormatNumber(z));
-    const prompt = `u to ${InWords(u)} and v to ${InWords(v)} both end on a plane. u + v ends at x = ${FormatNumber(sum.x)} and y = ${FormatNumber(sum.y)}. The plane has height ${height} there. Does u + v end on the plane?`;
+    const prompt = `u ends at ${InWords(u)}, and v ends at ${InWords(v)}. Both ends are on one plane. u + v ends at x = ${FormatNumber(sum.x)} and y = ${FormatNumber(sum.y)}. The plane has height ${height} there. Does u + v end on the plane?`;
     return ToPosed(numbers, restingC, seed, prompt, [
         { text: "Yes. So the plane contains the origin.", misconception: holds ? "" : "You did not add the heights of u and v." },
         { text: "No. So the plane misses the origin.", misconception: holds ? "You did not add the heights of u and v." : "" },

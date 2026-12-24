@@ -92,7 +92,7 @@ describe("the questions of Axioms and definitions", () =>
     // The reference: the plane through the ends of u, of v and of the point over u + v contains the origin exactly when the three arrows span no volume.
     it("answer the check about a sum as the volume does", () =>
     {
-        const asked = Checks("both end on a plane");
+        const asked = Checks("Both ends are on one plane.");
         for (const posed of asked)
         {
             const { prompt, fact } = posed.question;
@@ -152,7 +152,7 @@ describe("a saved round of Axioms and definitions", () =>
     {
         const lesson = new AxiomsLesson(5);
         lesson.Repeat(2);
-        expect([lesson.Mark().prediction.fingerprint, lesson.Mark().check.fingerprint]).toEqual([1628936718, 727654945]);
+        expect([lesson.Mark().prediction.fingerprint, lesson.Mark().check.fingerprint]).toEqual([1628936718, 3082973811]);
     });
 });
 

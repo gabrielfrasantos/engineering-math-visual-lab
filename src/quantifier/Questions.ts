@@ -22,6 +22,8 @@ export interface CornerQuestion
 {
     numbers: Numbers;
     question: Question;
+    // True when a point outside the ball is an example for the claim, and not a counterexample.
+    asksSome?: boolean;
 }
 
 const fallback: Numbers = { corner: { x: wall, y: wall, z: wall }, radius: reachingRadius, count: 100, drawing: 1 };
@@ -91,8 +93,9 @@ function AskSome(numbers: Numbers, seed: number, random: Random): CornerQuestion
         { text: `It is false. ${count} random points that are nearer show it.`, misconception: "You treated examples as a proof." },
         { text: "It is false. An argument about every point shows it.", misconception: isTrue ? "You missed the corners. They are far enough." : "" }
     ];
-    return ToCheck(numbers, limit, Ask(seed, `${boxWords}Claim: “Some point of the box is farther than ${FormatNumber(limit)} from the centre.” Is the claim true, and what shows it?`, answers,
+    const posed = ToCheck(numbers, limit, Ask(seed, `${boxWords}Claim: “Some point of the box is farther than ${FormatNumber(limit)} from the centre.” Is the claim true, and what shows it?`, answers,
         CornerFact(corner, limit) + (isTrue ? "This one point proves the claim." : noFarther + "the argument covers every point.")));
+    return { ...posed, asksSome: true };
 }
 
 // The points of the scene, so the learner can count them after the answer.
