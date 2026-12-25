@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Seven lessons in full
+### Part E — Eight lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -195,6 +195,23 @@ the map.
 The broken map keeps the images of the three basis arrows and moves the origin. A map that also moved the three images would hide the point: the
 columns are the same, and the image of p is another one. If the coordinates of p add to 1, the columns still predict its image. The
 break step then says so and asks for another arrow.
+
+**M2 Order matters:** a box with one corner at the origin makes two turns. The blue box makes the first turn first. The orange box makes
+the second turn first. A slider replays both turns.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Proposition.** If two turns have the same axis, both orders give the same result." |
+| Predict | "Two boxes start in the same position and turn about the same axis. Box 1 turns by 90°, then by 30°. Box 2 turns by 30°, then by 90°. How far apart are the boxes at the end?" *They end in the same position. 60° apart. 120° apart. Nobody can tell without the axis.* |
+| Verdict | "Wrong. You subtracted the turns. Each box makes both of them. Turns about one axis add: 90° + 30° = 120° and 30° + 90° = 120°." *(for "60° apart")* |
+| Test    | "Find two turns that bring the box back to its start. Do not use a turn by 0° or by a full turn." |
+| Break   | "Switch 'the same axis' off. Compare the two boxes." Then: "Now set both turns to 180° and the axes 90° apart." Both orders agree again, and the lesson says that the hypothesis is sufficient and not necessary. |
+| Prove   | Five lines. The first one names the hypothesis: "Turn the view until the axis is the z axis. Why: The two turns have the same axis." |
+| Keep    | "Turns about one axis add, so their order does not matter. For other matrices, the order can change the result: B A means first A, then B." |
+| Check   | One of three: whether two turns about two given arrows agree in both orders; where two turns about one axis end; or which of the products B A and A B sends one point to another. |
+
+The check gives each axis as an arrow. Two arrows can point along one line and still have different numbers, so the learner must compare
+them. If they point in opposite directions, a turn about one of them is the opposite turn about the other.
 
 **M3 Determinant:**
 

@@ -1,7 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { MakeLessons } from "../../src/catalogue/Catalogue";
+import { recordKey, Session } from "../../src/progress/Session";
+import { AdvanceTo } from "../Helpers";
 
-const recordKey = "engineering-math-visual-lab-progress";
-const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Determinant"];
+const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Order matters", "Determinant"];
 const errors: string[] = [];
 
 test.beforeEach(async ({ page }) =>
@@ -197,8 +199,31 @@ test("export, erase and import bring the progress back", async ({ page }) =>
 async function LoadRecord(page: Page, answers: string[]): Promise<void>
 {
     const lines = ["engineering-math-visual-lab-progress 2", "open quantifier", ...answers.map((answer) => "attempt " + answer)];
-    await page.evaluate(([key, text]) => localStorage.setItem(key!, text!), [recordKey, [...lines, `end ${lines.length}`, ""].join("\n")]);
+    await LoadText(page, [...lines, `end ${lines.length}`, ""].join("\n"));
+}
+
+async function LoadText(page: Page, record: string): Promise<void>
+{
+    await page.evaluate(([key, text]) => localStorage.setItem(key!, text!), [recordKey, record]);
     await page.reload();
+}
+
+// The record of a learner who has just completed every lesson.
+function CompleteRecord(): string
+{
+    let record = "";
+    const Put = (_: string, text: string) => (record = text) !== "";
+    const lessons = MakeLessons(0);
+    const session = new Session(lessons, [], { Get: () => undefined, Put }, { Seed: () => 1, Now: () => Math.floor(Date.now() / 1000) });
+    session.Start();
+    for (const lesson of lessons)
+        for (const step of ["test", "complete"] as const)
+        {
+            session.NoteOpen(lesson);
+            AdvanceTo(lesson, step);
+            session.NoteAnswer(lesson);
+        }
+    return record;
 }
 
 test("the learner reviews the claims that are due and returns to the lesson", async ({ page }) =>
@@ -232,11 +257,7 @@ test("the learner reviews the claims that are due and returns to the lesson", as
 test("the lesson list keeps its titles whole beside the date of the review", async ({ page }) =>
 {
     await page.setViewportSize({ width: 320, height: 568 });
-    for (const title of titles)
-    {
-        await OpenLesson(page, title);
-        await GoTo(page, "Complete");
-    }
+    await LoadText(page, CompleteRecord());
     await page.click("#openLessons");
     await expect(page.locator("#lessonList small")).toHaveText(titles.map(() => /^complete, back in [17] days?$/));
     for (const title of await page.locator("#lessonList button span").all())

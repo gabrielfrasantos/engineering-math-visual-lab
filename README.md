@@ -12,10 +12,10 @@ break its hypothesis, read the proof and answer one new question.
 
 | Part | State |
 |---|---|
-| Lessons *If … then*, *Every and some*, *Axioms and definitions*, *Theorem to corollary*, *Three ways to prove* (Foundations 1 to 5), *A matrix moves space* (Matrices 1) and *Determinant* (Matrices 3), lesson list | Work |
+| Lessons *If … then*, *Every and some*, *Axioms and definitions*, *Theorem to corollary*, *Three ways to prove* (Foundations 1 to 5), *A matrix moves space*, *Order matters* and *Determinant* (Matrices 1 to 3), lesson list | Work |
 | Saved progress in the browser, with export, import and erase | Works |
 | Reviews: each claim comes back with new numbers, after 7 and 21 days, or from 1 day on after a wrong answer | Work |
-| The other 7 lessons, the two final problems | Not started |
+| The other 6 lessons, the two final problems | Not started |
 | Public address | [math.gfdossantos.com](https://math.gfdossantos.com) |
 
 The [design document](doc/design/visual-lab.md) describes the complete app.

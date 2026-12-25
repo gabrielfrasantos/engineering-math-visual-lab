@@ -16,6 +16,7 @@ const light: Palette = {
     axisZ: Solid(0x1f5fbf),
     input: Solid(0x6b7280),
     output: { color: 0x3498db, opacity: 0.72 },
+    otherOutput: { color: 0xe67e22, opacity: 0.72 },
     insideOut: { color: 0xe67e22, opacity: 0.72 },
     ball: { color: 0x3498db, opacity: 0.3 },
     plane: { color: 0x3498db, opacity: 0.2 },

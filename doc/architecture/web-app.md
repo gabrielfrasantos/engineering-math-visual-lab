@@ -37,6 +37,7 @@ graph TD
     Catalogue --> Corollary[src/corollary]
     Catalogue --> Proofs[src/proofs]
     Catalogue --> Linear[src/linear]
+    Catalogue --> Order[src/order]
     Catalogue --> Determinant[src/determinant]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
@@ -44,6 +45,7 @@ graph TD
     Corollary --> Shapes
     Proofs --> Shapes
     Linear --> Shapes
+    Order --> Shapes
     Determinant --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
 ```
