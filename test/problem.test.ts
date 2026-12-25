@@ -68,7 +68,8 @@ describe("a final problem", () =>
 
     it("moves lines one place and starts in a wrong order", () =>
     {
-        for (const seed of Seeds(60))
+        // Of 600 random orders, five are the right one.
+        for (const seed of Seeds(600))
         {
             problem.Repeat(seed);
             Go(4);
@@ -104,11 +105,11 @@ describe("a final problem", () =>
     {
         Go(2);
         const mark = problem.Mark();
-        const bad = [{ ...mark, fingerprint: mark.fingerprint + 1 }, { ...mark, answers: mark.answers.slice(1) }, { ...mark, answers: [[9], [1, 1, 1]] }, { ...mark, place: 7 }, { ...mark, place: 6 }];
+        const bad = [{ ...mark, fingerprint: mark.fingerprint + 1 }, { ...mark, answers: mark.answers.slice(1) }, { ...mark, answers: [[9], [1, 1, 1]] }, { ...mark, answers: [] }, { ...mark, place: 7 }, { ...mark, place: 6 }];
         for (const each of bad)
         {
             const again = new RepairProblem();
-            expect(again.Resume({ ...each, completed: true })).toBe(each.place === 6);
+            expect(again.Resume({ ...each, completed: true })).toBe(each.place === 6 || each.answers.length === 0);
             expect([again.Place(), again.Screen(), again.Completed()]).toEqual([0, "question", true]);
         }
     });

@@ -101,6 +101,7 @@ describe("the final problem of Foundations", () =>
             const end = [0, 1, 2].map((i) => recipe[0]! * [1, 0, g][i]! + recipe[1]! * [0, 1, h][i]! + recipe[2]! * w[i]!);
             expect(end, verdict).toEqual(point);
             expect(point[2]! - g * point[0]! - h * point[1]!).not.toBe(0);
+            expect(point.slice(0, 2)).toEqual([0, 0]);
             expect(Math.abs(point[2]!)).toBeLessThanOrEqual(2);
         }
     });
@@ -111,7 +112,7 @@ describe("the final problem of Foundations", () =>
             GoTo(1);
             problem.Commit(answer);
             expect(ToNumbers(Numbers(), "w")).toEqual(answer);
-            expect(/next steps use w = u \+ v/.test(Text())).toBe(String(answer) !== String(next));
+            expect(/w = u \+ v = .*next steps use it|next steps use w = u \+ v = /.test(Text())).toBe(String(answer) !== String(next));
             problem.Next();
             expect(ToNumbers(Numbers(), "w")).toEqual(next);
             GoTo(3);
@@ -215,6 +216,30 @@ describe("the final problem of Foundations", () =>
                 expect([JSON.stringify(problem.BuildScene()), Numbers()]).toEqual([scene, numbers]);
             else
                 expect(JSON.stringify(problem.BuildScene())).not.toBe(scene);
+        }
+    });
+
+    it("shows only the arrows until the learner knows more", () =>
+    {
+        const labels = () => problem.BuildScene().labels.map((label) => label.text).filter((text) => !/^[xyzuvw]$/.test(text));
+        for (const [place, known] of [[0, []], [1, []], [2, ["plane"]], [3, ["plane"]], [4, []], [5, ["plane", "p", "q"]]] as const)
+        {
+            GoTo(place);
+            if (place === 1)
+                [1, 1, 1].forEach((value, i) => problem.SetValue(i, value));
+            expect(labels(), String(place)).toEqual(known);
+            expect(problem.ReadOuts().length).toBe(place === 5 ? 6 : 3);
+        }
+    });
+
+    it("says the right result after each wrong answer", () =>
+    {
+        for (const [place, result] of [[0, "every point has a recipe"], [1, "w = u + v = (1, 1, 1)"], [2, "It is a vector space with two dimensions"], [3, "“only (0, 0, 0)”"], [4, "1. u is not zero"], [5, "every point has exactly one recipe"]] as const)
+        {
+            const each = new RepairProblem();
+            GoTo(place, each);
+            each.Commit(WrongTo(each));
+            expect(Text(each)).toContain(result);
         }
     });
 

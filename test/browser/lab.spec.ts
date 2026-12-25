@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { MakeLessons } from "../../src/catalogue/Catalogue";
 import { recordKey, Session } from "../../src/progress/Session";
 import { AdvanceTo } from "../Helpers";
@@ -16,10 +16,16 @@ test.beforeEach(async ({ page }) =>
 
 test.afterEach(() => expect(errors).toEqual([]));
 
+// The row of a final problem names lessons too, so the title of the row must match.
+function RowOf(page: Page, title: string): Locator
+{
+    return page.locator("#lessonList button").filter({ has: page.locator("span", { hasText: `· ${title}` }) });
+}
+
 async function OpenLesson(page: Page, title: string): Promise<void>
 {
     await page.click("#openLessons");
-    await page.locator("#lessonList button", { hasText: title }).click();
+    await RowOf(page, title).click();
     await expect(page.locator("#place")).toContainText(title);
 }
 
@@ -60,7 +66,7 @@ for (const title of titles)
             await Advance(page);
         }
         await page.click("#openLessons");
-        await expect(page.locator("#lessonList button", { hasText: title })).toContainText("complete");
+        await expect(RowOf(page, title)).toContainText("complete");
         await page.click("#closeLessons");
         await expect(page.locator("#lessons")).toBeHidden();
     });
@@ -276,7 +282,7 @@ async function OpenFinalProblem(page: Page): Promise<void>
 {
     await LoadText(page, CompleteRecord());
     await page.click("#openLessons");
-    await page.locator("#lessonList button", { hasText: problemTitle }).click();
+    await RowOf(page, problemTitle).click();
     await expect(page.locator("#place")).toHaveText("Final problem · Foundations");
 }
 
@@ -293,10 +299,13 @@ async function PickAndGoOn(page: Page, answer: string): Promise<void>
 test("the final problem stays closed until its track is complete", async ({ page }) =>
 {
     await page.click("#openLessons");
-    const row = page.locator("#lessonList button", { hasText: problemTitle });
+    const row = RowOf(page, problemTitle);
     await expect(row).toBeDisabled();
     await expect(row).toContainText("opens after If … then, Every and some");
-    await expect(page.locator("#closeLessons")).toBeEnabled();
+    await row.focus();
+    await expect(row).toBeFocused();
+    await row.press("Enter");
+    await expect(page.locator("#lessons")).toBeVisible();
     expect(await page.locator("#lessons").evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -347,7 +356,7 @@ test("the learner does the final problem of Foundations", async ({ page }) =>
     await expect(page.locator("#paragraphs")).toContainText("5 of 6 steps are right.");
     await expect(page.locator("#paragraphs")).toContainText("Three ways to prove: back in 1 day");
     await page.click("#openLessons");
-    await expect(page.locator("#lessonList button", { hasText: problemTitle })).toContainText("complete");
+    await expect(RowOf(page, problemTitle)).toContainText("complete");
     await page.click("#closeLessons");
     await page.getByRole("button", { name: "Repeat with new numbers" }).click();
     await expect(page.locator("#step")).toHaveText("Step 1 of 6: Say the claim");
@@ -364,6 +373,37 @@ test("a review during the final problem leads back to it", async ({ page }) =>
     await page.getByRole("button", { name: "Stop" }).click();
     await expect(page.locator("#step")).toHaveText("Step 2 of 6: Break the claim");
 });
+
+async function Erase(page: Page): Promise<void>
+{
+    await page.click("#openProgress");
+    await page.getByRole("button", { name: "Erase" }).click();
+    await page.getByRole("button", { name: "Erase my progress" }).click();
+}
+
+for (const during of ["the final problem", "a review from it"])
+    test(`an erase in another tab closes the final problem, during ${during}`, async ({ page, context }) =>
+    {
+        await OpenFinalProblem(page);
+        const record = (await page.evaluate((key) => localStorage.getItem(key), recordKey))!;
+        // Every claim is due: the answers are old.
+        await LoadText(page, record.replace(/ \d{10}$/gm, " 1700000000"));
+        await page.locator("#due button").click();
+        await Advance(page);
+        if (during === "the final problem")
+            await page.getByRole("button", { name: "Stop" }).click();
+        else
+            await page.click("#primary");
+        const second = await context.newPage();
+        await second.goto("/");
+        await Erase(second);
+        await expect(page.locator("#place")).toContainText("Foundations 1 · If … then");
+        await expect(page.locator("#step")).toContainText("Step 1 of 7");
+        // The lesson is the one that the page saves, not the copy of the review.
+        await GoTo(page, "Test");
+        await page.reload();
+        await expect(page.locator("#step")).toContainText("Step 3 of 7: Test");
+    });
 
 test("the learner stops after a review and does the rest later", async ({ page }) =>
 {

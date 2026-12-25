@@ -86,6 +86,13 @@ describe("the text of a record", () =>
         expect(Read(`engineering-math-visual-lab-progress 1\nopen a\n${line}${line}end 4\n`).status).toBe("unreadable");
     });
 
+    it("holds one mark for each final problem", () =>
+    {
+        const line = "problem a 0 open 0 0\n";
+        expect(Read(`engineering-math-visual-lab-progress 3\nopen a\n${line}end 3\n`).status).toBe("good");
+        expect(Read(`engineering-math-visual-lab-progress 3\nopen a\n${line}${line}end 4\n`).status).toBe("unreadable");
+    });
+
     it("tells a newer version, whatever follows", () =>
     {
         expect(Read("engineering-math-visual-lab-progress 4\nunknown things\n").status).toBe("newerVersion");

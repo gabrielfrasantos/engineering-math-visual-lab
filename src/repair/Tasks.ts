@@ -52,23 +52,24 @@ function MakeStatement(seed: number): PickTask
         { text: "If u, v and w are arrows in space, then every point has a recipe.", misconception: "" },
         { text: "If every point has a recipe, then there are three arrows.", misconception: "This is the converse. The claim starts from the arrows, not from the recipes." },
         { text: "If u, v and w are arrows in space, then some point has a recipe.", misconception: "“Some point” promises one point. The claim promises every point." }
-    ], "“Any three arrows” is the “if” part. “Every point” stays in the “then” part.");
+    ], "“Any three arrows” becomes the “if” part: u, v and w are arrows in space. “Every point” stays in the “then” part: every point has a recipe.");
 }
 
 function JudgeCounterexample(slopes: Slopes, values: readonly number[]): Judgement
 {
     const plane = ToPlane(slopes);
     const w = ToPoint(values);
-    const next = SumOfBoth(slopes);
-    const notes = SamePoint(CounterexampleAfter(slopes, values), w) ? [] : [`The next steps use w = u + v = ${InWords(next)}.`];
+    const sumOfBoth = `w = u + v = ${InWords(SumOfBoth(slopes))}`;
     if (!IsOn(plane, w))
     {
         const recipe = RecipeOutside(plane, w);
         const reached = `The recipe ${RecipeInWords(recipe)} reaches ${InWords(Reach(ToArrows(slopes, w), recipe))}.`;
-        return { right: false, verdict: "Wrong. Your w leaves the plane of u and v, so the three arrows reach every point. " + reached + " This point is outside the plane.", notes };
+        return { right: false, verdict: "Wrong. Your w leaves the plane of u and v, so the three arrows reach every point. " + reached + " This point is outside the plane.",
+            notes: [`A counterexample is ${sumOfBoth}: it stays in the plane. The next steps use it.`] };
     }
 
     const sum = SumInWords(PartsOnPlane(w), ["u", "v"]);
+    const notes = SamePoint(CounterexampleAfter(slopes, values), w) ? [] : [`The next steps use ${sumOfBoth}.`];
     const reason = sum === "" ? "w is zero, so it adds no point." : `w = ${sum}, so every recipe stays in the plane of u and v.`;
     return { right: true, verdict: `Right. ${reason} The point ${InWords(upright)} is outside this plane and has no recipe.`, notes };
 }
@@ -87,7 +88,7 @@ function MakeRemains(seed: number, w: Vector3): PickTask
         { text: "They are a vector space. Sums and multiples stay among them.", misconception: "" },
         { text: "They are no vector space, because points are missing.", misconception: "A vector space does not have to fill space." },
         { text: "They are a vector space with three dimensions, because there are three arrows.", misconception: `w = ${sum}, so w adds no direction to u and v.` }
-    ], "The points are the plane of u and v, and this plane contains the origin. It is a vector space with two dimensions: the sum of p and q is on it too.");
+    ], "The points are the plane of u and v, and this plane contains the origin. It is a vector space with two dimensions. In the scene, p = −u, q = −v and their sum p + q stay on it.");
 }
 
 function MakeHypothesis(seed: number, w: Vector3): PickTask
@@ -133,7 +134,7 @@ function MakeCorollary(seed: number): PickTask
         { text: "Every point has many recipes.", misconception: "You took “a recipe” for “more than one recipe”." },
         { text: "The three arrows are perpendicular.", misconception: `The hypothesis does not say that. u, v and ${InWords(upright)} meet it and are not all perpendicular.` },
         { text: "Any three arrows reach every point.", misconception: "You dropped the hypothesis. A corollary needs the hypothesis of its theorem." }
-    ], "The theorem gives each point a recipe. By the lemma, two different recipes for one point lead to a recipe that is not all zero and reaches the origin. The hypothesis forbids that.");
+    ], "The theorem gives each point a recipe. By the lemma, two different recipes for one point lead to a recipe that is not all zero and reaches the origin. The hypothesis forbids that, so every point has exactly one recipe.");
 }
 
 export function MakeTasks(seed: number, answers: readonly number[][]): Task[]

@@ -19,6 +19,8 @@ const moveHint = "The scene moves to the new numbers. The path is not part of th
 interface Round
 {
     from: Lesson | Problem;
+    // The lesson behind the reviews. A review is a copy that the page does not save.
+    lesson: Lesson;
     answered: number;
     // Decided at the last answer, so that the buttons do what they say.
     more: boolean;
@@ -97,6 +99,7 @@ export class LessonPage
     // Another page of the same browser can have saved new progress.
     Follow(): void
     {
+        const view = JSON.stringify(this.problem?.StartView());
         const changed = this.session.Follow();
         this.ShowDue();
         if (!changed)
@@ -104,6 +107,9 @@ export class LessonPage
         this.ShowNotice();
         if (this.problem !== undefined && this.session.Missing(this.problem).length > 0)
             this.Open(this.lesson);
+        // The other page repeated the final problem, and the start view depends on its numbers.
+        else if (this.problem !== undefined && view !== JSON.stringify(this.problem.StartView()))
+            this.Show(this.problem);
         else if (this.round === undefined)
             this.ShowStep();
         else if (this.lesson.Runner().OpenQuestion() !== undefined && !this.session.IsDue(this.lesson))
@@ -112,8 +118,10 @@ export class LessonPage
 
     private Open(opened: Lesson | Problem): void
     {
+        this.lesson = this.round?.lesson ?? this.lesson;
         this.round = undefined;
-        this.Show(opened);
+        // Another page can have erased the lessons that opened the final problem.
+        this.Show(IsProblem(opened) && this.session.Missing(opened).length > 0 ? this.lesson : opened);
     }
 
     // Goes back to the lesson when no claim is due.
@@ -122,7 +130,7 @@ export class LessonPage
         const review = this.session.NextReview();
         if (review === undefined)
             return this.Open(this.round?.from ?? this.problem ?? this.lesson);
-        this.round ??= { from: this.problem ?? this.lesson, answered: 0, more: false };
+        this.round ??= { from: this.problem ?? this.lesson, lesson: this.lesson, answered: 0, more: false };
         this.Show(review);
     }
 

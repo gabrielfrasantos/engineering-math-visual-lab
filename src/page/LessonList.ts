@@ -39,7 +39,8 @@ export class LessonList
     {
         const missing = this.session.Missing(problem).map((lesson) => lesson.text.title);
         const row = this.MakeRow(problem, `Final problem · ${problem.text.title}`, StateText(problem, missing), current);
-        row.disabled = missing.length > 0;
+        // A disabled button cannot get the focus, and then the keyboard never reaches the names of the missing lessons.
+        row.ariaDisabled = String(missing.length > 0);
         return row;
     }
 
@@ -47,6 +48,8 @@ export class LessonList
     {
         const button = MakeButton("", () =>
         {
+            if (button.ariaDisabled === "true")
+                return;
             this.dialog.close();
             this.open(target);
         });

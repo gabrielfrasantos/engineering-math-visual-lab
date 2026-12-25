@@ -110,6 +110,11 @@ describe("the final problem in the progress", () =>
         page.session.Follow();
         expect(page.problem.Draft()).toEqual([2, 0, 1]);
 
+        AdvanceTo(other.lessons[7]!, "test");
+        other.session.NoteAnswer(other.lessons[7]!);
+        expect(page.session.Follow()).toBe(true);
+        expect(page.problem.Draft()).toEqual([2, 0, 1]);
+
         other.problem.Commit([1, 1, 1]);
         other.session.NoteStep(other.problem);
         expect(page.session.Follow()).toBe(true);
