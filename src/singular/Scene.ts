@@ -8,8 +8,8 @@ export const startView: View = { azimuth: 0.5, elevation: 0.9, distance: 5.8, ta
 
 export const arrowNames = ["u", "v", "w"] as const;
 
-// Below the corner, where no image has its name.
-const wordGap = -6 * labelGap;
+// Below the corner, where no image has its name. Far enough for a phone, where the word is large beside the scene.
+const wordGap = -9 * labelGap;
 
 export interface Shown
 {
