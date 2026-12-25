@@ -3,9 +3,9 @@ import { FormatNumber, SumInWords, ToFactor } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
 import { origin, type Vector3 } from "../lesson/Scene";
-import { Dot, SamePoint, Size } from "../shapes/Arrows";
+import { Combine, Dot, SamePoint, Size } from "../shapes/Arrows";
 import { FromPoint, InWords as PointInWords } from "../shapes/Place";
-import { Combine, DeterminantOf, Fitting, FromRows, FromState, LinesOf, type Plane3, RightSides, type Shared, SharedBy, type State, type Three, ToPlanes } from "./Planes";
+import { DeterminantOf, Fitting, FromRows, FromState, LinesOf, type Plane3, RightSides, type Shared, SharedBy, type State, type Three, ToPlanes } from "./Planes";
 import { FitInWords, InWords, JoinInWords } from "./Words";
 
 // Farther planes and points are at the edge of the start view.

@@ -58,3 +58,8 @@ export function Span(arrows: readonly Vector3[]): Vector3[]
     }
     return found;
 }
+
+export function Combine([s, t]: readonly [number, number], u: Vector3, v: Vector3): Vector3
+{
+    return Add(Scale(s, u), Scale(t, v));
+}

@@ -1,5 +1,6 @@
 import { BoxCorners, labelGap, type Look, markerRadius, origin, type Scene, type Vector3 } from "../lesson/Scene";
 import { Add, Cross, SamePoint, Scale, Unit } from "./Arrows";
+import type { Patch } from "./Patch";
 import { wall } from "./Place";
 import { EndOn, type Plane } from "./Plane";
 
@@ -51,8 +52,7 @@ export function AddArrow(scene: Scene, to: Vector3, radius: number, look: Look, 
     scene.labels.push({ text: name, at: { ...to, z: to.z + labelGap }, beside: true });
 }
 
-// A flat rectangle. The perpendicular arrows u and v lead from its centre to the middle of two sides.
-export function AddSheet(scene: Scene, centre: Vector3, u: Vector3, v: Vector3, look: Look): void
+export function AddSheet(scene: Scene, { centre, u, v }: Patch, look: Look): void
 {
     const normal = Unit(Cross(u, v));
     const corners = Array.from({ length: 8 }, (_, i) =>

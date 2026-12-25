@@ -6,6 +6,7 @@ import { ImplicationLesson } from "../implication/ImplicationLesson";
 import type { Lesson } from "../lesson/Lesson";
 import { LinearLesson } from "../linear/LinearLesson";
 import { OrderLesson } from "../order/OrderLesson";
+import { ProjectionLesson } from "../projection/ProjectionLesson";
 import { ProofsLesson } from "../proofs/ProofsLesson";
 import { QuantifierLesson } from "../quantifier/QuantifierLesson";
 import { RankLesson } from "../rank/RankLesson";
@@ -13,5 +14,5 @@ import { RankLesson } from "../rank/RankLesson";
 // Every lesson, in the recommended order.
 export function MakeLessons(seed: number): Lesson[]
 {
-    return [new ImplicationLesson(seed), new QuantifierLesson(seed), new AxiomsLesson(seed), new CorollaryLesson(seed), new ProofsLesson(seed), new LinearLesson(seed), new OrderLesson(seed), new DeterminantLesson(seed), new RankLesson(seed), new EquationsLesson(seed)];
+    return [new ImplicationLesson(seed), new QuantifierLesson(seed), new AxiomsLesson(seed), new CorollaryLesson(seed), new ProofsLesson(seed), new LinearLesson(seed), new OrderLesson(seed), new DeterminantLesson(seed), new RankLesson(seed), new EquationsLesson(seed), new ProjectionLesson(seed)];
 }

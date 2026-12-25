@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Ten lessons in full
+### Part E — Eleven lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -261,6 +261,22 @@ sign only, so the learner must compute.
 
 The learner cannot change the left sides: another matrix could make the determinant 0 while the hypothesis is on, or the reverse. In the first
 check, the left side of plane 3 is the sum or the difference of the other two, sometimes with one sign changed.
+
+**M6 Projection:** a slanted plane through the origin holds the arrows u and v. p is a point outside the plane, and q is where a drop from p
+lands. The arrow p − q is the error. A ball around p goes through q: every point inside it is closer to p than q.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** q is a point of the plane. If p − q is perpendicular to the plane, q is closer to p than every other point of the plane is." |
+| Predict | "The plane slants. A drop from p straight down reaches the plane at r, 2.5 from p. The perpendicular drop reaches it at q. Which point is closer to p?" *q. r. Both are equally close. Nobody can tell without the angle of the plane.* |
+| Verdict | "Wrong. You took "straight below" for "closest". The plane slants, so a shorter way leads to the side. q is 1.5 from p, and r is 2.5." *(for "r")* |
+| Test    | "Look for a point r of the plane that is closer to p than q." The text squares the distances: 2.25 and 4 add to 6.25. |
+| Break   | "Switch 'the error is perpendicular' off. Look at the ball." The ball now cuts the plane. "Move r into the ball." |
+| Prove   | Five lines. The third one names the hypothesis: "(p − q) · (q − r) is 0. Why: The error p − q is perpendicular to the plane." |
+| Keep    | "The point of a plane that is closest to p is the foot of the perpendicular from p. Its error has the dot product 0 with every arrow in the plane." |
+| Check   | One of three: whether a given q is the closest point; what three measured distances say about the error; or how many points of the plane have a given distance from p. |
+
+Here the hypothesis is also necessary: a drop that is not perpendicular never lands at the closest point. The lesson says so in the break step.
 
 **F1 If … then:** the ball and the box share their centre. The walls of the box are at 1.
 

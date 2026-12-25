@@ -3,7 +3,7 @@ import { MakeLessons } from "../../src/catalogue/Catalogue";
 import { recordKey, Session } from "../../src/progress/Session";
 import { AdvanceTo } from "../Helpers";
 
-const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Order matters", "Determinant", "Rank and null space", "Solving equations"];
+const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Order matters", "Determinant", "Rank and null space", "Solving equations", "Projection"];
 const errors: string[] = [];
 
 test.beforeEach(async ({ page }) =>

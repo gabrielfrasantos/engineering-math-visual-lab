@@ -54,7 +54,7 @@ function AddSpan(scene: Scene, [u, v, w]: readonly Vector3[], style: Style): Vec
     }
 
     const half = 0.8 * style.reach;
-    AddSheet(scene, origin, Scale(half, u), Scale(half, v), style.sheet);
+    AddSheet(scene, { centre: origin, u: Scale(half, u), v: Scale(half, v) }, style.sheet);
     return LabelPlace([[half, half], [half, -half], [-half, half], [-half, -half]].map(([s, t]) => Add(Scale(s!, u), Scale(t!, v))), style.labelOnTop);
 }
 

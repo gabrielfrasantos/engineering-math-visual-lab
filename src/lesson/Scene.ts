@@ -89,8 +89,9 @@ export function StartScene(): Scene
     return scene;
 }
 
-export function MarkCounterexample(scene: Scene, at: Vector3): void
+// The gap keeps the word off a name that is next to the point.
+export function MarkCounterexample(scene: Scene, at: Vector3, gap = 0): void
 {
     scene.spheres.push({ centre: at, radius: markerRadius, look: "counterexample" });
-    scene.labels.push({ text: "Counterexample", at, beside: true });
+    scene.labels.push({ text: "Counterexample", at: { ...at, z: at.z + gap }, beside: true });
 }

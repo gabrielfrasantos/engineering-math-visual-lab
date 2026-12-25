@@ -1,5 +1,6 @@
-import { FormatNumber } from "../lesson/Format";
+import { FormatNumber, ToFactor } from "../lesson/Format";
 import type { Vector3 } from "../lesson/Scene";
+import { Dot } from "./Arrows";
 
 // The box and the ball share their centre, the origin. The walls of the box are at this distance.
 export const wall = 1;
@@ -42,4 +43,10 @@ export function ToPoint(values: readonly number[]): Vector3
 export function FromPoint(point: Vector3): number[]
 {
     return [point.x, point.y, point.z];
+}
+
+// Such as "1 · 0 + 1 · 1 + 0 · 2 = 1".
+export function DotInWords(u: Vector3, v: Vector3): string
+{
+    return `${ToFactor(u.x)} · ${ToFactor(v.x)} + ${ToFactor(u.y)} · ${ToFactor(v.y)} + ${ToFactor(u.z)} · ${ToFactor(v.z)} = ${FormatNumber(Dot(u, v))}`;
 }

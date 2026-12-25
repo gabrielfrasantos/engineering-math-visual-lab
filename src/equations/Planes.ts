@@ -1,5 +1,5 @@
 import type { Vector3 } from "../lesson/Scene";
-import { Add, Cross, Dot, Scale, Unit } from "../shapes/Arrows";
+import { Add, Combine, Cross, Dot, Scale, Unit } from "../shapes/Arrows";
 import { Determinant, type Matrix, ToRows } from "../shapes/Matrix";
 import { FromPoint } from "../shapes/Place";
 
@@ -42,11 +42,6 @@ export function ToState(values: readonly number[]): State
 export function FromState({ matrix, right, recipe }: State): number[]
 {
     return [...matrix, ...right, ...recipe];
-}
-
-export function Combine([s, t]: readonly [number, number], u: Vector3, v: Vector3): Vector3
-{
-    return Add(Scale(s, u), Scale(t, v));
 }
 
 export function ToPlanes({ matrix, right, recipe }: State, broken: boolean): Three<Plane3>

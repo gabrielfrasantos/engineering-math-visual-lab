@@ -1,10 +1,10 @@
 import { DrawNumbers, Pick } from "../lesson/Draw";
-import { FormatDigits, FormatNumber, ToFactor } from "../lesson/Format";
+import { FormatDigits, ToFactor } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
 import { Dot, Scale } from "../shapes/Arrows";
-import { InWords } from "../shapes/Place";
+import { DotInWords, InWords } from "../shapes/Place";
 import { AngleBetween, bothTurns, FromState, IsHalfTurn, OrdersApart, type State } from "./Turns";
 
 export function InDegrees(degrees: number): string
@@ -134,11 +134,6 @@ function AxisFact({ u, v, second }: TwoArrows): string
     const factor = Dot(u, v) / Dot(u, u);
     const line = `${InWords(v)} = ${ToFactor(factor)} · ${InWords(u)}, so both arrows lie on one axis, and the turns add.`;
     return factor < 0 ? `${line} The arrows point in opposite directions, so the second turn is ${InDegrees(-second)} about the first arrow.` : line;
-}
-
-function DotInWords(u: Vector3, v: Vector3): string
-{
-    return `${ToFactor(u.x)} · ${ToFactor(v.x)} + ${ToFactor(u.y)} · ${ToFactor(v.y)} + ${ToFactor(u.z)} · ${ToFactor(v.z)} = ${FormatNumber(Dot(u, v))}`;
 }
 
 function OtherAxisFact(turns: TwoArrows): string
