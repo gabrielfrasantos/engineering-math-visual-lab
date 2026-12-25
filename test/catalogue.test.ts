@@ -15,7 +15,7 @@ describe("the catalogue", () =>
 {
     it("keeps the recommended order and the names that saved progress uses", () =>
     {
-        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "corollary", "proofs", "linear", "order", "determinant", "rank", "equations", "projection", "eigenvectors"]);
+        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "corollary", "proofs", "linear", "order", "determinant", "rank", "equations", "projection", "eigenvectors", "singular"]);
         expect(new Set(MakeLessons(5).map((lesson) => lesson.text.track + lesson.text.place)).size).toBe(names.length);
     });
 });

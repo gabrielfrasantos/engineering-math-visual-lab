@@ -10,7 +10,7 @@ export interface ControlGroup
     names: string[];
     minimum: number;
     maximum: number;
-    // A step of 1 or more makes the values whole numbers.
+    // With a step of 1 or more, a value jumps to its new number.
     step: number;
     // A matrix shows its values as a grid of three columns.
     matrix: boolean;
@@ -135,7 +135,7 @@ export abstract class Lesson
         return this.neutral;
     }
 
-    // A move from other values to the values of the lesson. Whole numbers jump: they have no way between.
+    // A move from other values to the values of the lesson. Large steps jump: a whole number has no way between.
     Between(from: readonly number[], progress: number): number[]
     {
         const steps = this.Controls().flatMap((group) => group.names.map(() => group.step));

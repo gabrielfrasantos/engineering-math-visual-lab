@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Twelve lessons in full
+### Part E — Thirteen lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -296,6 +296,23 @@ Here the hypothesis is also necessary: a matrix with three such directions is al
 is a quarter turn, because a half turn is symmetric. "Only stretches" includes a factor below 1 and a negative factor. In a prediction, the
 three factors have different sizes. Otherwise the stretched ball does not show the three directions.
 
+**M8 Turn, stretch, turn:** three perpendicular arrows u, v and w. The matrix A stretches the ball of radius 1. A u, A v and A w are the
+images. They are three edges of a box, and its sides are square to each other only when the images are perpendicular.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** For every matrix, some three perpendicular arrows stay perpendicular." |
+| Predict | "The matrix A sends u (1, 0, 0) to (0.4, −0.8, 0), v (0, 1, 0) to (0.8, 1.2, 0) and w (0, 0, 1) to (0, 0, 0.5). The angle between A u and A v is 119.7°. A w is perpendicular to both. Now u and v turn together about w, by up to 90°. At which turn are A u and A v perpendicular?" *At no turn. At some turn between 0° and 90°. At every turn after the start. Nobody can tell without a test of each turn.* |
+| Verdict | "Wrong. You took one pair of arrows for every pair. After 90°, u is in the old place of v, and v points against the old u. So the angle goes from 119.7° to 60.3°. It changes without jumps, so it is 90° on the way." *(for "At no turn")* |
+| Test    | "Turn u and v until A u and A v are perpendicular." At 22.5°, the text calls the matrix a turn, a stretch by three factors and a turn. |
+| Break   | "Switch 'you choose the arrows' off. Look at the images of the three arrows." The arrows go back to the axes, and their images are not perpendicular. They are a counterexample to the claim with "every" in place of "some". |
+| Prove   | Six lines, from the theorem of M7 for the matrix Aᵀ A. The fourth one names the hypothesis: "Take these three arrows as u, v and w. Why: You may choose the three arrows to fit the matrix." |
+| Keep    | "Every matrix sends some three perpendicular arrows to perpendicular images. So every matrix is a turn, a stretch along the three axes, and another turn." |
+| Check   | One of three: how many pairs of three given images are perpendicular; which three perpendicular arrows stay perpendicular (every three, the given three, or others); or where the longest axis of the stretched ball is. Two images that are not perpendicular leave both answers open there: the third image, or no given one. |
+
+The learner turns u and v in steps of 2.5°. In each prediction, the turn that fits is 22.5°, 45° or 67.5°, so the slider reaches it. The
+hypothesis is the choice itself: with "every" in place of "some", nobody chooses.
+
 **F1 If … then:** the ball and the box share their centre. The walls of the box are at 1.
 
 | Step    | Text on the screen |
@@ -395,7 +412,7 @@ The scene uses one visual language in every lesson:
 
 - Colour is never the only signal. Every meaning also has a shape, a label or a word.
 - The learner orbits, pans and zooms at any time, also while the controls are locked.
-- A whole number jumps to its new value, because it has no way between.
+- A value with a step of 1 or more jumps to its new value: a whole number has no way between.
 - An animation between two maps shows the change of the numbers. The app says that the path is not part of the claim.
 - A step that switches the hypothesis on again changes the scene at once. A move would show the broken state under the hypothesis.
 - The app obeys the reduced-motion setting of the device. The scene then jumps to the end state.

@@ -43,6 +43,7 @@ graph TD
     Catalogue --> Equations[src/equations]
     Catalogue --> Projection[src/projection]
     Catalogue --> Eigenvectors[src/eigenvectors]
+    Catalogue --> Singular[src/singular]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
     Axioms --> Shapes
@@ -55,6 +56,7 @@ graph TD
     Equations --> Shapes
     Projection --> Shapes
     Eigenvectors --> Shapes
+    Singular --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
 ```
 

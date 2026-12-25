@@ -4,13 +4,12 @@ import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson
 import { Opposite, Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
 import { basis, Cross, Dot, Scale, Size } from "../shapes/Arrows";
-import { Determinant, type Matrix, Multiply, ToRows } from "../shapes/Matrix";
-import { DotInWords, FromPoint, InWords, ToPoint } from "../shapes/Place";
+import { type Columns, Determinant, type Matrix, Multiply, ToRows } from "../shapes/Matrix";
+import { DrawFlatArrows, DrawSolidArrows } from "../shapes/Perpendicular";
+import { DotInWords, FromPoint, InWords } from "../shapes/Place";
 import { type Direction, FactorOf, FromDirections, FromState, IsSymmetric, type State, type ThreeDirections } from "./Stretch";
 
 export const largestEntry = 3;
-
-type Arrows = readonly [Vector3, Vector3, Vector3];
 
 // Rounds to quarters, so that a sum of thirds has no rounding error. Adding 0 turns −0 into 0.
 function Quarters(matrix: Matrix): Matrix
@@ -18,7 +17,7 @@ function Quarters(matrix: Matrix): Matrix
     return matrix.map((entry) => Math.round(4 * entry) / 4 + 0) as unknown as Matrix;
 }
 
-function ToDirections(arrows: Arrows, factors: readonly [number, number, number]): ThreeDirections
+function ToDirections(arrows: Columns, factors: readonly [number, number, number]): ThreeDirections
 {
     const [u, v, w] = arrows.map((arrow, i) => ({ arrow, factor: factors[i]! })) as [Direction, Direction, Direction];
     return [u, v, w];
@@ -33,23 +32,6 @@ function RowsInWords(matrix: Matrix): string
 {
     const [first, second, third] = ToRows(matrix).map(InWords);
     return `${first}, ${second} and ${third}`;
-}
-
-// Three perpendicular arrows: an axis and two diagonals of the plane across it.
-function DrawFlatArrows(random: Random): Arrows
-{
-    const place = random.Below(3);
-    const at = (x: number, y: number, z: number) => ToPoint([0, 1, 2].map((i) => [x, y, z][(i + place) % 3]!));
-    return [at(1, 1, 0), at(1, -1, 0), at(0, 0, 1)];
-}
-
-// Three perpendicular arrows: a diagonal of the box, and two arrows across it.
-function DrawSolidArrows(random: Random): Arrows
-{
-    const signs = [1, Pick(random, [-1, 1]), Pick(random, [-1, 1])];
-    const place = random.Below(3);
-    const at = (x: number, y: number, z: number) => ToPoint([0, 1, 2].map((i) => signs[i]! * [x, y, z][(i + place) % 3]!));
-    return [at(1, 1, 1), at(1, -1, 0), at(0.5, 0.5, -1)];
 }
 
 const factors = [2, 1.5, 1, 0.5, -0.5, -1] as const;
@@ -104,7 +86,7 @@ interface Stretching
 function DrawStretching(random: Random, stays: boolean): Stretching
 {
     const directions = DrawDirections(random);
-    const arrows = stays ? directions.map(({ arrow }) => arrow) as unknown as Arrows : Pick(random, [DrawFlatArrows, DrawSolidArrows])(random);
+    const arrows = stays ? directions.map(({ arrow }) => arrow) as unknown as Columns : Pick(random, [DrawFlatArrows, DrawSolidArrows])(random);
     return { directions, p: Scale(Pick(random, [-1, 1]), Pick(random, arrows)) };
 }
 
