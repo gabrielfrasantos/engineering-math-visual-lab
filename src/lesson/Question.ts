@@ -61,16 +61,16 @@ function ToBytes(text: string): number[]
     return bytes;
 }
 
-// Equal for equal prompts, answers and numbers, on every device.
-export function Fingerprint(posed: PosedQuestion): number
+// Equal for equal texts, on every device.
+export function HashTexts(texts: readonly string[]): number
 {
-    const { question, values } = posed;
-    let hash = Mix(2166136261, question.prompt);
-    for (const answer of question.answers)
-        hash = Mix(hash, answer.text);
-    for (const value of values)
-        hash = Mix(hash, FormatNumber(value));
-    return Mix(hash, String(question.right)) >>> 0;
+    return texts.reduce(Mix, 2166136261) >>> 0;
+}
+
+// Equal for equal prompts, answers and numbers.
+export function Fingerprint({ question, values }: PosedQuestion): number
+{
+    return HashTexts([question.prompt, ...question.answers.map((answer) => answer.text), ...values.map(FormatNumber), String(question.right)]);
 }
 
 export function Verdict(question: Question, chosen: number): string

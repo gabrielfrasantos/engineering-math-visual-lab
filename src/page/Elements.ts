@@ -18,8 +18,8 @@ export function MakeButton(text: string, press: () => void): HTMLButtonElement
     return Make("button", { type: "button", textContent: text, onclick: press });
 }
 
-// A product, such as u · v, an image, such as A u, or a part, such as 5 %, does not break at the end of a line.
+// A product, such as u · v or c u, an image, such as A u, or a part, such as 5 %, does not break at the end of a line.
 export function KeepProducts(text: string): string
 {
-    return text.replaceAll(" · ", "\u00a0·\u00a0").replaceAll(" %", "\u00a0%").replace(/\bA (?=[a-z]\b)/g, "A\u00a0");
+    return text.replaceAll(" · ", "\u00a0·\u00a0").replaceAll(" %", "\u00a0%").replace(/\b([Aabcdk]) (?=[a-z]\b)/g, "$1\u00a0");
 }

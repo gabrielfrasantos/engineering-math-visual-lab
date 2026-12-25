@@ -11,7 +11,7 @@ date: 2026-12-25
 |-----------|------------------------------------|
 | Title     | Engineering Math Visual Lab Design |
 | Type      | design                             |
-| Status    | approved, except Part K (proposed) |
+| Status    | approved                           |
 | Version   | 1.1.0                              |
 | Component | tool-visual-lab                    |
 | Date      | 2026-12-25                         |
@@ -490,8 +490,8 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 | A right review answer                                      | The interval grows: 1, 3, 7, then 21 days               |
 | A right review answer at 21 days                           | The claim leaves the reviews                            |
 | A wrong answer to a claim that left                        | The claim is due after 1 day                            |
-| A wrong answer in a final problem (proposed)               | The claim of the lesson of that step is due after 1 day |
-| A right answer in a final problem (proposed)               | Nothing changes                                         |
+| A wrong answer in a final problem                          | The claim of the lesson of that step is due after 1 day |
+| A right answer in a final problem                          | Nothing changes                                         |
 
 - A review asks the check question of the lesson with new numbers. It never repeats the numbers of the last check or review.
   The prediction is not used: in most lessons its right answer is always the same.
@@ -506,7 +506,7 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 ### Part I — Progress
 
 - The app stores progress after each step and each committed answer, so a closed page loses no answer.
-- The next visit opens the last open lesson at the last step reached. The same holds for a final problem (proposed). The controls return to the numbers of that step.
+- The next visit opens the last open lesson at the last step reached. The same holds for a final problem. The controls return to the numbers of that step.
 - The record holds a fingerprint of each question and its numbers. If an update changes a question, the lesson starts again and keeps
   its completion. The app never judges an old answer against a new question.
 - Progress belongs to one browser on one device. The learner moves it with an export and an import.
@@ -514,7 +514,7 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 - The app sets an unreadable record aside, starts with empty progress and lets the learner copy the old record.
   A second unreadable record does not replace the first.
 - The record holds each answer with its time. The dates of the reviews follow from these answers, so they are not stored.
-- Final problems need a new version of the record (proposed). The page still reads the older versions.
+- The page also reads a record of an older version, which has no reviews or no final problems.
 - An older version of the page does not change a record from a newer version. It says so and runs without saving.
 - Two open pages share one record. When one page saves a new step or answer, the other page takes it over.
   A lesson that did not change keeps its controls.
@@ -535,7 +535,7 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 
 ### Part K — The final problems
 
-> **Status of this part:** proposed. No part of it is built.
+> **Status of this part:** approved. The Foundations problem is built. The Matrices problem is not.
 
 A final problem closes a track. It is one task in several steps, and each step uses one lesson of the track. It teaches no new claim.
 It opens when every lesson of its track is complete. Before that, the lesson list shows it with the lessons that are missing.
@@ -565,6 +565,8 @@ It opens when every lesson of its track is complete. Before that, the lesson lis
   the controls, or when two answers of a "Pick" step are the same. In a "Set" step, it drops a known wrong result that is right for the new numbers.
 - Where the words decide, and not the numbers, the right answer of a repeat is the same. The app says so before a repeat.
 - A verdict never shows the answer of a later step.
+- The learner cannot commit the start state: *Commit* stays off until the learner picks an answer, changes a number or moves a line.
+- If the page loads again during a question, the numbers and the lines return to their start. A committed answer stays.
 
 **Foundations: repair a false claim.** The arrows u (1, 0, 0.5) and v (0, 1, 0.5) are fixed. The arrow w starts at (0, 0, 1).
 
@@ -579,6 +581,8 @@ It opens when every lesson of its track is complete. Before that, the lesson lis
 
 After a right answer in step 2, steps 3 and 4 use the counterexample of the learner. After a wrong one, they use w = u + v.
 They also use w = u + v when the learner's w is zero, or on the line of u or of v. The weak hypotheses of step 4 would reject such a w.
+
+The start view depends on u and v, and it shows their plane open. Seen from its edge, the plane would tell the learner where to set w.
 
 The lines of step 5, in the right order. Each line uses the one above it, so no other order is a proof:
 
@@ -704,9 +708,9 @@ right one.
 | Question        | Numbers            | Ranges, margin and a fixed fallback set                       | The fallback set is outside the margin             |
 | Attempt         | Result             | Lesson, step or review, seed, chosen answer, verdict, time    | Written at commit                                  |
 | Bookmark        | Position           | Lesson, step, completion, seeds, fingerprints, answers        | One per lesson                                     |
-| Final problem   | Steps              | Ordered steps, each with one lesson, one way to answer and one result | Proposed. Every lesson of the track has a step      |
-| Problem mark    | Position           | Problem, step, completion, seed, fingerprint, answers         | Proposed. One per final problem                    |
-| Problem attempt | Result             | Problem, step, lesson, seed, answer as text, verdict, time    | Proposed. The answer is a choice, numbers or an order. It never replaces the seed of the last check |
+| Final problem   | Steps              | Ordered steps, each with one lesson, one way to answer and one result | Every lesson of the track has a step                |
+| Problem mark    | Position           | Problem, step, completion, seed, fingerprint, answers         | One per final problem                              |
+| Problem attempt | Result             | Problem, step, lesson, seed, answer as text, verdict, time    | The answer is a choice, numbers or an order. It never replaces the seed of the last check |
 | Review entry    | Schedule           | Claim, interval in days, due date                             | At most one entry per claim. Computed from the attempts |
 | Progress record | Version            | Version of the record layout                                  | A newer version is read-only for an older app      |
 
@@ -734,7 +738,7 @@ stateDiagram-v2
 - A learner who leaves before *Complete* returns to the last step reached. A committed answer stays committed.
 - A learner can repeat a complete lesson. The repeat uses new numbers and does not remove the completion.
 
-One final problem (proposed):
+One final problem:
 
 ```mermaid
 stateDiagram-v2

@@ -1,5 +1,5 @@
 import { FormatNumber } from "../lesson/Format";
-import type { ControlGroup, Lesson } from "../lesson/Lesson";
+import type { ControlGroup, Lesson, ReadOut } from "../lesson/Lesson";
 import { Find, KeepProducts, Make, MakeButton } from "./Elements";
 
 // One slider with a button on each side, for one value of a lesson.
@@ -101,15 +101,34 @@ class MatrixGrid
     }
 }
 
+export interface ControlsView
+{
+    groups: ControlGroup[];
+    values: readonly number[];
+    unlocked: boolean;
+    // Says why the controls are locked or free.
+    lock: string;
+    hypothesisHolds: boolean;
+}
+
+export function ControlsOf(lesson: Lesson): ControlsView
+{
+    const unlocked = lesson.Runner().ControlsUnlocked();
+    const complete = lesson.Runner().Current() === "complete";
+    const lock = unlocked ? "The controls are unlocked." : complete ? "The controls are locked." : "Locked. Commit an answer first.";
+    return { groups: lesson.Controls(), values: lesson.Values(), unlocked, lock, hypothesisHolds: lesson.HypothesisHolds() };
+}
+
 type ShowGroup = (group: ControlGroup, values: readonly number[], unlocked: boolean) => void;
 
-// The controls of one lesson, its hypothesis and its live numbers.
+// The controls of one lesson or final problem, the hypothesis and the live numbers.
 export class ControlPanel
 {
     private readonly lock = Find("#lock");
     private readonly groupList = Find("#groups");
     private readonly hypothesis = Find<HTMLInputElement>("#hypothesis input");
     private readonly numbers = Find("#numbers");
+    private hasHypothesis = false;
     private groups: { element: HTMLElement; show: ShowGroup }[] = [];
 
     constructor(private readonly changeValue: (index: number, value: number) => void, changeHypothesis: (holds: boolean) => void)
@@ -117,40 +136,40 @@ export class ControlPanel
         this.hypothesis.addEventListener("change", () => changeHypothesis(this.hypothesis.checked));
     }
 
-    UseLesson(lesson: Lesson): void
+    // A hypothesis that never unlocks does not show.
+    Use(groups: readonly ControlGroup[], hypothesis = ""): void
     {
         let first = 0;
-        this.groups = lesson.Controls().map((group) =>
+        this.groups = groups.map((group) =>
         {
             const show = group.matrix ? this.MakeMatrix(group, first) : this.MakeSliders(group, first);
             first += group.names.length;
             return { element: Make("div", { className: "group" }, Make("h3", { textContent: group.title }), ...show.elements), show: show.show };
         });
         this.groupList.replaceChildren(...this.groups.map((group) => group.element));
-        Find("#hypothesis span").textContent = "Hypothesis: " + lesson.text.breaking.hypothesis;
+        this.hasHypothesis = hypothesis !== "";
+        Find("#hypothesis span").textContent = "Hypothesis: " + hypothesis;
     }
 
-    Show(lesson: Lesson): void
+    Show({ groups, values, unlocked, lock, hypothesisHolds }: ControlsView): void
     {
-        const unlocked = lesson.Runner().ControlsUnlocked();
-        const complete = lesson.Runner().Current() === "complete";
-        this.lock.textContent = unlocked ? "The controls are unlocked." : complete ? "The controls are locked." : "Locked. Commit an answer first.";
+        this.lock.textContent = lock;
         this.groupList.classList.toggle("locked", !unlocked);
         let first = 0;
-        lesson.Controls().forEach((group, i) =>
+        groups.forEach((group, i) =>
         {
             const { element, show } = this.groups[i]!;
             element.hidden = !group.visible;
-            show(group, lesson.Values().slice(first, first + group.names.length), unlocked);
+            show(group, values.slice(first, first + group.names.length), unlocked);
             first += group.names.length;
         });
-        this.hypothesis.checked = lesson.HypothesisHolds();
-        this.hypothesis.disabled = !unlocked;
+        this.hypothesis.checked = hypothesisHolds;
+        this.hypothesis.disabled = !unlocked || !this.hasHypothesis;
     }
 
-    ShowNumbers(lesson: Lesson, shown: readonly number[]): void
+    ShowNumbers(readOuts: readonly ReadOut[]): void
     {
-        this.numbers.replaceChildren(...lesson.ReadOuts(shown).map(({ text, strong }) => Make("li", { textContent: KeepProducts(text), className: strong ? "strong" : "" })));
+        this.numbers.replaceChildren(...readOuts.map(({ text, strong }) => Make("li", { textContent: KeepProducts(text), className: strong ? "strong" : "" })));
     }
 
     private MakeSliders(group: ControlGroup, first: number): { elements: HTMLElement[]; show: ShowGroup }

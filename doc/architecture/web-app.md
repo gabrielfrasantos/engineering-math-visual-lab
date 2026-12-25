@@ -31,6 +31,7 @@ graph TD
     Page[src/page: elements, 3D renderer, storage] --> Catalogue[src/catalogue]
     Page --> Progress[src/progress]
     Progress --> Lesson
+    Progress --> Problem
     Catalogue --> Implication[src/implication]
     Catalogue --> Quantifier[src/quantifier]
     Catalogue --> Axioms[src/axioms]
@@ -45,6 +46,10 @@ graph TD
     Catalogue --> Eigenvectors[src/eigenvectors]
     Catalogue --> Singular[src/singular]
     Catalogue --> Conditioning[src/conditioning]
+    Catalogue --> Repair[src/repair: final problem of Foundations]
+    Repair --> Problem[src/problem: final problems, ways to answer, judge]
+    Repair --> Shapes
+    Problem --> Lesson
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
     Axioms --> Shapes

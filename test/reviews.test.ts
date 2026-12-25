@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { MakeLessons } from "../src/catalogue/Catalogue";
 import type { Lesson } from "../src/lesson/Lesson";
-import type { Attempt } from "../src/progress/Record";
+import type { Attempt, ProblemAttempt } from "../src/progress/Record";
 import { DaysLeft, Due, MakeSchedule } from "../src/progress/Schedule";
 import { DueText, ReturnText, ReviewParagraphs } from "../src/progress/ReviewText";
 import { Session, type Shelf } from "../src/progress/Session";
@@ -58,6 +58,19 @@ describe("the schedule of the reviews", () =>
             expect(Due(schedule, start + 10000 * day)).toEqual([]);
             expect(DaysLeft(schedule.get("implication")!, start)).toBeUndefined();
         }
+    });
+
+    it("brings a claim back after a wrong answer in a final problem, and a right one changes nothing", () =>
+    {
+        const step = (right: boolean, on: number): ProblemAttempt => ({ problem: "repair", place: 0, lesson: "implication", step: "problem", seed: 99, answer: [0], right, time: start + on * day });
+        const lesson = Answers("predict right 0, check right 0, review right 7");
+        const before = MakeSchedule(lesson).get("implication");
+
+        expect(MakeSchedule([...lesson, step(true, 8)]).get("implication")).toEqual(before);
+        const after = MakeSchedule([...lesson, step(false, 8), step(false, 8), step(true, 9)]).get("implication")!;
+        expect(DaysLeft(after, start + 8 * day)).toBe(1);
+        // The next review must differ from the last review, not from the final problem.
+        expect(after.seed).toBe(before!.seed);
     });
 
     it("waits until the lesson is complete", () =>

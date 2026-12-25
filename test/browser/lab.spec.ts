@@ -264,9 +264,105 @@ test("the lesson list keeps its titles whole beside the date of the review", asy
     await page.setViewportSize({ width: 320, height: 568 });
     await LoadText(page, CompleteRecord());
     await page.click("#openLessons");
-    await expect(page.locator("#lessonList small")).toHaveText(titles.map(() => /^complete, back in [17] days?$/));
+    await expect(page.locator("#lessonList small").filter({ hasText: "complete" })).toHaveText(titles.map(() => /^complete, back in [17] days?$/));
     for (const title of await page.locator("#lessonList button span").all())
         expect((await title.boundingBox())!.height).toBeLessThan(60);
+});
+
+const problemTitle = "Repair a false claim";
+
+// Every lesson is complete and the final problem is open.
+async function OpenFinalProblem(page: Page): Promise<void>
+{
+    await LoadText(page, CompleteRecord());
+    await page.click("#openLessons");
+    await page.locator("#lessonList button", { hasText: problemTitle }).click();
+    await expect(page.locator("#place")).toHaveText("Final problem · Foundations");
+}
+
+async function PickAndGoOn(page: Page, answer: string): Promise<void>
+{
+    await expect(page.locator("#primary")).toBeDisabled();
+    await page.locator("#answers label", { hasText: answer }).click();
+    await page.click("#primary");
+    await expect(page.locator("#paragraphs .verdict")).toBeVisible();
+    await ExpectNoSidewaysScroll(page);
+    await page.click("#primary");
+}
+
+test("the final problem stays closed until its track is complete", async ({ page }) =>
+{
+    await page.click("#openLessons");
+    const row = page.locator("#lessonList button", { hasText: problemTitle });
+    await expect(row).toBeDisabled();
+    await expect(row).toContainText("opens after If … then, Every and some");
+    await expect(page.locator("#closeLessons")).toBeEnabled();
+    expect(await page.locator("#lessons").evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the learner does the final problem of Foundations", async ({ page }) =>
+{
+    await OpenFinalProblem(page);
+    await expect(page.locator("#step")).toHaveText("Step 1 of 6: Say the claim");
+    await expect(page.locator("#hypothesis")).toBeHidden();
+    await PickAndGoOn(page, "then every point has a recipe");
+
+    await expect(page.locator("#step")).toHaveText("Step 2 of 6: Break the claim");
+    await expect(page.locator("#answers")).toBeHidden();
+    await expect(page.locator("#primary")).toBeDisabled();
+    await expect(page.locator("#numbers")).not.toContainText("recipe");
+    await page.getByRole("button", { name: "More: w: x" }).click({ clickCount: 2 });
+    await page.getByRole("button", { name: "More: w: y" }).click({ clickCount: 2 });
+    await expect(page.locator("#numbers")).toContainText("w (1, 1, 1)");
+    await page.click("#primary");
+    await expect(page.locator("#paragraphs .verdict")).toContainText("Right. w = 1\u00a0·\u00a0u + 1\u00a0·\u00a0v");
+    await expect(page.locator("#value0")).toBeHidden();
+    await page.click("#primary");
+
+    await PickAndGoOn(page, "Sums and multiples stay among them");
+    // The next visit goes on here.
+    await page.reload();
+    await expect(page.locator("#step")).toHaveText("Step 4 of 6: Repair the claim");
+    await PickAndGoOn(page, "No arrow is zero");
+
+    await expect(page.locator("#step")).toHaveText("Step 5 of 6: Order the proof");
+    await ExpectNoSidewaysScroll(page);
+    await expect(page.locator("#primary")).toBeDisabled();
+    for (const [place, start] of ["u is not zero", "v is not on", "w is not in", "Take any point", "q is on"].entries())
+    {
+        const up = page.getByRole("button", { name: `Up: ${start}` });
+        while (!(await page.locator(".order li").nth(place).textContent())!.startsWith(start))
+        {
+            await up.press("Enter");
+            await expect(up).toBeFocused();
+        }
+    }
+    await expect(page.getByRole("button", { name: "Up: u is not zero" })).toHaveAttribute("aria-disabled", "true");
+    await page.click("#primary");
+    await expect(page.locator("#paragraphs .verdict")).toContainText("Right.");
+    await page.click("#primary");
+    await PickAndGoOn(page, "Every point has exactly one recipe");
+
+    await expect(page.locator("#step")).toHaveText("Result");
+    await expect(page.locator("#paragraphs")).toContainText("5 of 6 steps are right.");
+    await expect(page.locator("#paragraphs")).toContainText("Three ways to prove: back in 1 day");
+    await page.click("#openLessons");
+    await expect(page.locator("#lessonList button", { hasText: problemTitle })).toContainText("complete");
+    await page.click("#closeLessons");
+    await page.getByRole("button", { name: "Repeat with new numbers" }).click();
+    await expect(page.locator("#step")).toHaveText("Step 1 of 6: Say the claim");
+});
+
+test("a review during the final problem leads back to it", async ({ page }) =>
+{
+    await page.clock.install({ time: Date.now() });
+    await OpenFinalProblem(page);
+    await page.clock.fastForward(10 * 86400_000);
+    await PickAndGoOn(page, "then some point has a recipe");
+    await page.locator("#due button").click();
+    await Advance(page);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.locator("#step")).toHaveText("Step 2 of 6: Break the claim");
 });
 
 test("the learner stops after a review and does the rest later", async ({ page }) =>

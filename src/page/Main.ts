@@ -1,4 +1,4 @@
-import { MakeLessons } from "../catalogue/Catalogue";
+import { MakeLessons, MakeProblems } from "../catalogue/Catalogue";
 import { Session } from "../progress/Session";
 import { browserShelf } from "./BrowserShelf";
 import { Find } from "./Elements";
@@ -16,7 +16,8 @@ function Now(): number
 }
 
 const lessons = MakeLessons(Seed());
-const page = new LessonPage(lessons, new Session(lessons, MakeLessons(Seed()), browserShelf, { Seed, Now }), Seed);
+const problems = MakeProblems();
+const page = new LessonPage(lessons, problems, new Session(lessons, MakeLessons(Seed()), browserShelf, { Seed, Now }, problems), Seed);
 
 function StartStage(StageType: typeof Stage): void
 {

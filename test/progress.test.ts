@@ -7,14 +7,17 @@ import { EmptyRecord, Read, type Record, Write } from "../src/progress/Record";
 import { recordKey, Session, setAsideKey, type Shelf } from "../src/progress/Session";
 import { AdvanceTo } from "./Helpers";
 
-const text = `engineering-math-visual-lab-progress 2
+const text = `engineering-math-visual-lab-progress 3
 open determinant
 lesson determinant test open 5 1 1 6 2 -
 lesson implication complete complete 0 4294967295 2 77 12 0
+problem repair 2 open 9 55 1 -0.5,1,0.25
+problem sensor 0 complete 0 3
 attempt implication predict 0 2 wrong 1766500000
 attempt implication check 77 0 right 1766500100
 attempt implication review 78 1 wrong 1767104900
-end 7
+step repair 2 quantifier 9 -0.5,1,0.25 right 1767105000
+end 10
 `;
 const record: Record = {
     openLesson: "determinant",
@@ -22,18 +25,24 @@ const record: Record = {
         ["implication", { step: "complete", completed: true, prediction: { seed: 0, fingerprint: 4294967295, chosen: 2 }, check: { seed: 77, fingerprint: 12, chosen: 0 } }],
         ["determinant", { step: "test", completed: false, prediction: { seed: 5, fingerprint: 1, chosen: 1 }, check: { seed: 6, fingerprint: 2 } }]
     ]),
+    problems: new Map([
+        ["repair", { place: 2, completed: false, seed: 9, fingerprint: 55, answers: [[1], [-0.5, 1, 0.25]] }],
+        ["sensor", { place: 0, completed: true, seed: 0, fingerprint: 3, answers: [] }]
+    ]),
     attempts: [
         { lesson: "implication", step: "predict", seed: 0, chosen: 2, right: false, time: 1766500000 },
         { lesson: "implication", step: "check", seed: 77, chosen: 0, right: true, time: 1766500100 },
-        { lesson: "implication", step: "review", seed: 78, chosen: 1, right: false, time: 1767104900 }
+        { lesson: "implication", step: "review", seed: 78, chosen: 1, right: false, time: 1767104900 },
+        { problem: "repair", place: 1, lesson: "quantifier", step: "problem", seed: 9, answer: [-0.5, 1, 0.25], right: true, time: 1767105000 }
     ]
 };
 
 describe("the text of a record", () =>
 {
-    it("reads the record of version 1, which the desktop version wrote too", () =>
+    it.each([1, 2])("reads a record of version %d, which has no final problems", (version) =>
     {
-        expect(Read(text.replace("progress 2", "progress 1"))).toEqual({ status: "good", record });
+        const old = text.replace("progress 3", `progress ${version}`).replace(/^(problem|step) .*\n/gm, "").replace("end 10", "end 7");
+        expect(Read(old)).toEqual({ status: "good", record: { ...record, problems: new Map(), attempts: record.attempts.slice(0, 3) } });
     });
 
     it("keeps every entry", () =>
@@ -64,7 +73,8 @@ describe("the text of a record", () =>
 
     it.each(["lesson a nowhere open 0 0 - 0 0 -", "lesson a test maybe 0 0 0 0 0 -", "lesson a test open -1 0 0 0 0 -", "lesson a test open 4294967296 0 0 0 0 -", "lesson a test open 0x1 0 0 0 0 -",
         "lesson a test open 0 0 0 0 0", "lesson a test open 0 0 0 0 0 - 1", "lesson  test open 0 0 0 0 0 -", "attempt a test 0 0 right 0", "attempt a predict 0 0 perhaps 0", "attempt a predict 0 - right 0",
-        "surprise", "", "end 1"])("is unreadable with the entry “%s”", (line) =>
+        "problem a 1 open 0", "problem a x open 0 0", "problem a 1 maybe 0 0 1", "problem a 1 open 0 0 1,", "problem a 1 open 0 0 1,a", "problem a 1 open 0 0 --1", "problem a 1 open 0 0 1e9", "problem  1 open 0 0",
+        "step a 1 b 0 1 perhaps 0", "step a 0 b 0 1 right 0", "step a 1 b 0 1 right", "step a 1  0 1 right 0", "step a 1 b 0 1; right 0", "surprise", "", "end 1"])("is unreadable with the entry “%s”", (line) =>
     {
         expect(Read(`engineering-math-visual-lab-progress 1\nopen a\n${line}\nend 3\n`).status).toBe("unreadable");
     });
@@ -78,7 +88,7 @@ describe("the text of a record", () =>
 
     it("tells a newer version, whatever follows", () =>
     {
-        expect(Read("engineering-math-visual-lab-progress 3\nunknown things\n").status).toBe("newerVersion");
+        expect(Read("engineering-math-visual-lab-progress 4\nunknown things\n").status).toBe("newerVersion");
         expect(Read("engineering-math-visual-lab-progress 0\nopen -\nend 2\n").status).toBe("unreadable");
         expect(Read("something else 2\n").status).toBe("unreadable");
     });
@@ -248,7 +258,7 @@ describe("a session", () =>
 
     it("does not change the record of a newer version", () =>
     {
-        const newer = "engineering-math-visual-lab-progress 3\nunknown things\n";
+        const newer = "engineering-math-visual-lab-progress 4\nunknown things\n";
         shelf.texts.set(recordKey, newer);
         const { lessons, session } = Open();
         session.Start();
@@ -315,7 +325,7 @@ describe("a session", () =>
     {
         const { lessons, session } = Open();
         session.Start();
-        const newer = "engineering-math-visual-lab-progress 3\n";
+        const newer = "engineering-math-visual-lab-progress 4\n";
         shelf.texts.set(recordKey, newer);
         expect(session.Follow()).toBe(true);
         session.NoteOpen(lessons[1]!);
@@ -335,7 +345,7 @@ describe("a session", () =>
         const { lessons, session } = Open();
         session.Start();
         const before = session.Export();
-        expect([session.CheckImport("hello"), session.CheckImport("engineering-math-visual-lab-progress 3\n"), session.CheckImport(exported)]).toEqual(["unreadable", "newerVersion", "good"]);
+        expect([session.CheckImport("hello"), session.CheckImport("engineering-math-visual-lab-progress 4\n"), session.CheckImport(exported)]).toEqual(["unreadable", "newerVersion", "good"]);
         session.Import("hello");
         expect(session.Export()).toBe(before);
         expect(session.Import(exported)).toBe(lessons[1]);

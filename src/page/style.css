@@ -86,6 +86,13 @@ pre { margin: 0; padding: .8rem; overflow-x: auto; background: var(--sheet); bor
 #answers label:has(:checked) { border-color: var(--rubric); box-shadow: inset 0 0 0 1px var(--rubric); }
 input[type=radio] { flex: none; width: 1.15rem; height: 1.15rem; margin: .25rem 0 0; accent-color: var(--rubric); }
 
+.order { margin: 0; padding: 0; list-style: none; counter-reset: line; }
+.order li { counter-increment: line; display: grid; grid-template-columns: 1.2rem minmax(0, 1fr) 44px 44px; gap: .4rem; align-items: center; margin-bottom: .5rem; padding: .45rem .5rem .45rem .7rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--sheet); font-size: 1rem; line-height: 1.4; }
+.order li::before { content: counter(line); font: 500 .9rem/1 var(--mono); color: var(--ink-2); }
+.order button { padding: 0; font: 500 1.2rem/1 var(--mono); }
+.unseen { position: absolute; clip-path: inset(50%); margin: 0; }
+
+#lock:empty { display: none; }
 #lock { margin: 0 0 .2rem; color: var(--ink-3); font-size: .95rem; }
 .group h3 { margin-bottom: .1rem; }
 .slider { display: grid; grid-template-columns: minmax(1.2rem, auto) 44px minmax(0, 1fr) 44px 3.2rem; align-items: center; gap: .4rem; }
@@ -123,7 +130,7 @@ dialog textarea { width: 100%; height: 9rem; padding: .6rem; border: 1px solid v
 .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
 #lessonList button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; width: 100%; margin-bottom: .4rem; text-align: left; }
 #lessonList button[aria-current=true] { border-color: var(--rubric); }
-#lessonList small { flex: none; color: var(--ink-2); font: 500 .82rem/1.9 var(--mono); }
+#lessonList small { flex: 0 1 auto; color: var(--ink-2); font: 500 .82rem/1.9 var(--mono); }
 
 @media (min-width: 1000px) {
   body { display: flex; flex-direction: column; height: 100dvh; }

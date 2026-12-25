@@ -2,14 +2,10 @@ import { describe, expect, it } from "vitest";
 import { MakeLessons } from "../src/catalogue/Catalogue";
 import { Verdict } from "../src/lesson/Question";
 import { Labels, Numbers, Panel, Seeds, Shown, Walk } from "./Helpers";
+import { ExpectVoice } from "./Voice";
 
 const names = MakeLessons(5).map((lesson, i) => [lesson.text.id, i] as const);
 const Lesson = (index: number, seed = 5) => MakeLessons(seed)[index]!;
-
-function ExpectVoice(text: string): void
-{
-    expect(text).not.toMatch(/might|maybe|perhaps|almost|great(?!er)|amazing|please|feel free|not quite|let us|let's|!/i);
-}
 
 describe("the catalogue", () =>
 {

@@ -1,4 +1,5 @@
 import type { Lesson } from "../lesson/Lesson";
+import type { Problem } from "../problem/Problem";
 import { Progress } from "./Progress";
 import { EmptyRecord, Read, type Record, Write } from "./Record";
 import { DaysLeft, Due } from "./Schedule";
@@ -42,9 +43,9 @@ export class Session
     private untouched: string | undefined;
 
     // A review runs on its own copy of the lesson, so the learner keeps the place in the lesson.
-    constructor(lessons: readonly Lesson[], private readonly reviews: readonly Lesson[], private readonly shelf: Shelf, private readonly surroundings: Surroundings)
+    constructor(lessons: readonly Lesson[], private readonly reviews: readonly Lesson[], private readonly shelf: Shelf, private readonly surroundings: Surroundings, problems: readonly Problem[] = [])
     {
-        this.progress = new Progress(lessons);
+        this.progress = new Progress(lessons, problems);
     }
 
     // Returns the lesson to open.
@@ -63,15 +64,33 @@ export class Session
         return this.progress.OpenLesson();
     }
 
-    NoteOpen(lesson: Lesson): void
+    // The final problem to open in place of the lesson. Undefined when a lesson was open last.
+    OpenProblem(): Problem | undefined
     {
-        this.progress.NoteOpen(lesson);
+        return this.progress.OpenProblem();
+    }
+
+    // The lessons that the learner must complete before the final problem opens.
+    Missing(problem: Problem): Lesson[]
+    {
+        return this.progress.Missing(problem);
+    }
+
+    NoteOpen(opened: Lesson | Problem): void
+    {
+        this.progress.NoteOpen(opened);
         this.Save();
     }
 
     NoteAnswer(lesson: Lesson): void
     {
         this.progress.NoteAnswer(lesson, this.surroundings.Now());
+        this.Save();
+    }
+
+    NoteStep(problem: Problem): void
+    {
+        this.progress.NoteStep(problem, this.surroundings.Now());
         this.Save();
     }
 
@@ -189,7 +208,7 @@ export class Session
     {
         const titles = this.progress.Load(record, this.surroundings.Seed());
         if (titles.length > 0)
-            this.news = `These lessons changed with an update and start again: ${titles.join(", ")}.`;
+            this.news = `These parts changed with an update and start again: ${titles.join(", ")}.`;
     }
 
     // An earlier record can be there already. It stays, above the new one.

@@ -1,6 +1,5 @@
 import type { Lesson } from "../lesson/Lesson";
 import type { Paragraph } from "../lesson/LessonText";
-import type { Question } from "../lesson/Question";
 import type { Step } from "../lesson/Runner";
 import { Find, KeepProducts, Make } from "./Elements";
 
@@ -25,7 +24,16 @@ export interface StepWords
     paragraphs: Paragraph[];
 }
 
-function WordsOf(lesson: Lesson): StepWords
+export interface PanelView extends StepWords
+{
+    place: string;
+    // What stands after the paragraphs.
+    extras: HTMLElement[];
+    // The answers to pick from, or another way to answer. Undefined when no question is open.
+    answers?: readonly string[] | HTMLElement;
+}
+
+export function WordsOf(lesson: Lesson): StepWords
 {
     const step = lesson.Runner().Current();
     return { ...stepNames[step], secondary: step === "break" ? "Show the proof" : "", paragraphs: lesson.Paragraphs() };
@@ -38,6 +46,28 @@ function MakeParagraph({ style, text }: Paragraph): HTMLElement
 {
     const textContent = KeepProducts(text);
     return style === "heading" ? Make("h3", { textContent }) : Make("p", { textContent, className: style });
+}
+
+function MakeExtras({ text }: Lesson): HTMLElement[]
+{
+    const { code, page } = text.keep;
+    const extras: HTMLElement[] = [Make("details", {}, Make("summary", { textContent: "Show the code" }), Make("pre", { tabIndex: 0 }, Make("code", { textContent: code })))];
+    if (page !== undefined)
+        extras.push(Make("p", {}, Make("a", { href: page.address, target: "_blank", rel: "noopener", textContent: `Read the algorithm page: ${page.title}` })));
+    return extras;
+}
+
+export function ViewOf(lesson: Lesson, words: StepWords): PanelView
+{
+    const { track, place, title } = lesson.text;
+    const question = lesson.Runner().OpenQuestion();
+    const answers = question?.answers.map((answer) => answer.text);
+    return { ...words, place: `${track} ${place} · ${title}`, extras: lesson.Runner().Current() === "keep" ? MakeExtras(lesson) : [], ...(answers && { answers }) };
+}
+
+function MakeRadio(text: string, index: number): HTMLElement
+{
+    return Make("label", {}, Make("input", { type: "radio", name: "answer", id: `answer${index}`, value: String(index) }), Make("span", { textContent: KeepProducts(text) }));
 }
 
 // The text of the step, its answers and the buttons that lead on.
@@ -57,28 +87,30 @@ export class LessonPanel
     {
         this.primary.addEventListener("click", advance);
         this.secondary.addEventListener("click", leave);
-        this.answers.addEventListener("change", () => this.Enable(true));
+        this.answers.addEventListener("change", () => this.AllowCommit());
     }
 
-    ShowStep(lesson: Lesson, words = WordsOf(lesson)): void
+    Show(view: PanelView): void
     {
-        const { track, place, title } = lesson.text;
-        const question = lesson.Runner().OpenQuestion();
-        this.place.textContent = `${track} ${place} · ${title}`;
-        this.step.textContent = words.title;
-        this.primary.textContent = words.primary;
-        this.secondary.textContent = words.secondary;
-        this.secondary.hidden = words.secondary === "";
-        this.ShowParagraphs(lesson, words);
-        this.ShowAnswers(question);
-        this.Pause(question === undefined);
+        this.place.textContent = view.place;
+        this.step.textContent = view.title;
+        this.primary.textContent = view.primary;
+        this.secondary.textContent = view.secondary;
+        this.secondary.hidden = view.secondary === "";
+        this.ShowParagraphs(view);
+        this.ShowAnswers(view.answers);
+        this.Pause(view.answers === undefined);
     }
 
-    ShowParagraphs(lesson: Lesson, words = WordsOf(lesson)): void
+    ShowParagraphs({ paragraphs, extras }: PanelView): void
     {
-        const paragraphs = words.paragraphs.filter((paragraph) => paragraph.text !== "").map(MakeParagraph);
-        const extras = lesson.Runner().Current() === "keep" ? this.MakeExtras(lesson) : [];
-        this.paragraphs.replaceChildren(...paragraphs, ...extras);
+        this.paragraphs.replaceChildren(...paragraphs.filter((paragraph) => paragraph.text !== "").map(MakeParagraph), ...extras);
+    }
+
+    // The learner gave an answer.
+    AllowCommit(): void
+    {
+        this.Enable(true);
     }
 
     // Brings the start of the step into view and tells a screen reader about it.
@@ -97,20 +129,11 @@ export class LessonPanel
         return chosen === null ? undefined : Number(chosen.value);
     }
 
-    private MakeExtras(lesson: Lesson): HTMLElement[]
+    private ShowAnswers(answers: PanelView["answers"]): void
     {
-        const { code, page } = lesson.text.keep;
-        const extras: HTMLElement[] = [Make("details", {}, Make("summary", { textContent: "Show the code" }), Make("pre", { tabIndex: 0 }, Make("code", { textContent: code })))];
-        if (page !== undefined)
-            extras.push(Make("p", {}, Make("a", { href: page.address, target: "_blank", rel: "noopener", textContent: `Read the algorithm page: ${page.title}` })));
-        return extras;
-    }
-
-    private ShowAnswers(question: Question | undefined): void
-    {
-        this.answers.hidden = question === undefined;
-        const rows = question?.answers.map((answer, i) => Make("label", {}, Make("input", { type: "radio", name: "answer", id: `answer${i}`, value: String(i) }), Make("span", { textContent: KeepProducts(answer.text) })));
-        this.answers.replaceChildren(this.answers.firstElementChild!, ...(rows ?? []));
+        const rows = answers instanceof HTMLElement ? [answers] : answers?.map(MakeRadio) ?? [];
+        this.answers.hidden = rows.length === 0;
+        this.answers.replaceChildren(this.answers.firstElementChild!, ...rows);
     }
 
     private Pause(leadsOn: boolean): void

@@ -1,4 +1,4 @@
-import type { Attempt } from "./Record";
+import type { Attempt, ProblemAttempt } from "./Record";
 
 const day = 24 * 60 * 60;
 // In days. A right review answer leads to the next one.
@@ -26,8 +26,11 @@ function WaitAfter(wait: number | undefined, { step, right }: Attempt): number |
     return step === "check" ? wait ?? firstWait : wait;
 }
 
-function EntryAfter(entry: Entry, attempt: Attempt): Entry
+function EntryAfter(entry: Entry, attempt: Attempt | ProblemAttempt): Entry
 {
+    if (attempt.step === "problem")
+        return attempt.right ? entry : { ...entry, wait: waits[0], since: attempt.time };
+
     const wait = WaitAfter(entry.wait, attempt);
     const keepsWait = attempt.step === "predict" && attempt.right;
     const seed = attempt.step === "predict" ? entry.seed : attempt.seed;
@@ -35,7 +38,7 @@ function EntryAfter(entry: Entry, attempt: Attempt): Entry
 }
 
 // The answers of the learner decide the schedule, so the record does not store it. The key is the lesson.
-export function MakeSchedule(attempts: readonly Attempt[]): Map<string, Entry>
+export function MakeSchedule(attempts: readonly (Attempt | ProblemAttempt)[]): Map<string, Entry>
 {
     const schedule = new Map<string, Entry>();
     for (const attempt of attempts)

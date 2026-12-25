@@ -1,35 +1,35 @@
-import type { Lesson } from "../lesson/Lesson";
-import { PlaceOf } from "../lesson/Runner";
-import { DueText, ReturnText, ReviewParagraphs } from "../progress/ReviewText";
+import type { Lesson, ReadOut } from "../lesson/Lesson";
+import type { Scene } from "../lesson/Scene";
+import { Problem } from "../problem/Problem";
+import { DueText, ReviewParagraphs } from "../progress/ReviewText";
 import type { Session } from "../progress/Session";
 import { AskToKeep } from "./BrowserShelf";
-import { ControlPanel } from "./ControlPanel";
-import { Find, Make, MakeButton } from "./Elements";
-import { LessonPanel, type StepWords } from "./LessonPanel";
+import { ControlPanel, ControlsOf } from "./ControlPanel";
+import { Find } from "./Elements";
+import { LessonList } from "./LessonList";
+import { LessonPanel, type StepWords, ViewOf, WordsOf } from "./LessonPanel";
+import { ProblemView } from "./ProblemView";
 import { ProgressDialog } from "./ProgressDialog";
 import type { Stage } from "./Stage";
 
 const moveMilliseconds = 1200;
 const moveHint = "The scene moves to the new numbers. The path is not part of the claim.";
 
-function StateOf(lesson: Lesson, daysUntilReview: number | undefined): string
-{
-    if (lesson.Completed())
-        return ["complete", ReturnText(daysUntilReview)].filter((text) => text !== "").join(", ");
-    const place = PlaceOf(lesson.Runner().Current());
-    return place === 0 ? "" : `step ${place + 1} of 7`;
-}
-
-// A run of reviews. The learner returns to the lesson after it.
+// A run of reviews. The learner returns to the lesson or the final problem after it.
 interface Round
 {
-    lesson: Lesson;
+    from: Lesson | Problem;
     answered: number;
     // Decided at the last answer, so that the buttons do what they say.
     more: boolean;
 }
 
-// Shows one lesson or one review and leads the learner through its steps.
+function IsProblem(opened: Lesson | Problem): opened is Problem
+{
+    return opened instanceof Problem;
+}
+
+// Shows one lesson, one review or one final problem and leads the learner through its steps.
 export class LessonPage
 {
     private readonly main = Find("#lab");
@@ -37,22 +37,25 @@ export class LessonPage
     private readonly hint = Find("#hint");
     private readonly notice = Find("#notice");
     private readonly due = Find("#due");
-    private readonly lessonDialog = Find<HTMLDialogElement>("#lessons");
-    private readonly panel = new LessonPanel(() => this.Advance(), () => this.round === undefined ? this.OpenProof() : this.Open(this.round.lesson));
-    private readonly controls = new ControlPanel((index, value) => this.Change(this.lesson.SetValue(index, value)), (holds) => this.Change(this.lesson.SetHypothesis(holds)));
+    private readonly panel = new LessonPanel(() => this.Advance(), () => this.round === undefined ? this.OpenProof() : this.Open(this.round.from));
+    private readonly controls = new ControlPanel((index, value) => this.SetValue(index, value), (holds) => this.Change(this.lesson.SetHypothesis(holds)));
+    private readonly problemView: ProblemView;
     private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     private stage: Stage | undefined;
     private turnHint = this.hint.textContent;
     private move = 0;
     private lesson: Lesson;
+    // Shown in place of the lesson.
+    private problem: Problem | undefined;
     private round: Round | undefined;
 
-    constructor(private readonly lessons: readonly Lesson[], private readonly session: Session, private readonly seed: () => number)
+    constructor(lessons: readonly Lesson[], problems: readonly Problem[], private readonly session: Session, private readonly seed: () => number)
     {
-        const progress = new ProgressDialog(session, (lesson) => this.Open(lesson));
-        Find("#openLessons").addEventListener("click", () => this.OpenLessonList());
+        this.problemView = new ProblemView(this.panel, this.controls, lessons, session);
+        const progress = new ProgressDialog(session, (lesson) => this.Open(session.OpenProblem() ?? lesson));
+        const list = new LessonList(lessons, problems, session, (chosen) => this.Open(chosen));
+        Find("#openLessons").addEventListener("click", () => list.Open(this.problem ?? this.lesson));
         Find("#openProgress").addEventListener("click", () => progress.Open());
-        Find("#closeLessons").addEventListener("click", () => this.lessonDialog.close());
         Find("#resetView").addEventListener("click", () => this.stage?.ResetView());
         Find("button", this.due).addEventListener("click", () => this.OpenReview());
         Find("button", this.notice).addEventListener("click", () =>
@@ -63,7 +66,7 @@ export class LessonPage
         Find("#controls").hidden = Find("#actions").hidden = false;
 
         this.lesson = session.Start();
-        this.controls.UseLesson(this.lesson);
+        this.Use(session.OpenProblem() ?? this.lesson);
         this.ShowStep();
         this.ShowNotice();
     }
@@ -72,8 +75,8 @@ export class LessonPage
     UseStage(stage: Stage): void
     {
         this.stage = stage;
-        stage.UseView(this.lesson.StartView());
-        this.Draw(this.lesson.Values());
+        stage.UseView((this.problem ?? this.lesson).StartView());
+        this.DrawStep();
     }
 
     // The learner found out how to turn the scene.
@@ -99,16 +102,18 @@ export class LessonPage
         if (!changed)
             return;
         this.ShowNotice();
-        if (this.round === undefined)
+        if (this.problem !== undefined && this.session.Missing(this.problem).length > 0)
+            this.Open(this.lesson);
+        else if (this.round === undefined)
             this.ShowStep();
         else if (this.lesson.Runner().OpenQuestion() !== undefined && !this.session.IsDue(this.lesson))
-            this.Open(this.round.lesson);
+            this.Open(this.round.from);
     }
 
-    private Open(lesson: Lesson): void
+    private Open(opened: Lesson | Problem): void
     {
         this.round = undefined;
-        this.Show(lesson);
+        this.Show(opened);
     }
 
     // Goes back to the lesson when no claim is due.
@@ -116,16 +121,24 @@ export class LessonPage
     {
         const review = this.session.NextReview();
         if (review === undefined)
-            return this.Open(this.round?.lesson ?? this.lesson);
-        this.round ??= { lesson: this.lesson, answered: 0, more: false };
+            return this.Open(this.round?.from ?? this.problem ?? this.lesson);
+        this.round ??= { from: this.problem ?? this.lesson, answered: 0, more: false };
         this.Show(review);
     }
 
-    private Show(lesson: Lesson): void
+    private Use(opened: Lesson | Problem): void
     {
-        this.lesson = lesson;
-        this.controls.UseLesson(lesson);
-        this.stage?.UseView(lesson.StartView());
+        this.problem = IsProblem(opened) ? opened : undefined;
+        if (IsProblem(opened))
+            return;
+        this.lesson = opened;
+        this.controls.Use(opened.Controls(), opened.text.breaking.hypothesis);
+    }
+
+    private Show(opened: Lesson | Problem): void
+    {
+        this.Use(opened);
+        this.stage?.UseView(opened.StartView());
         this.ShowStep();
         this.EndStep();
     }
@@ -134,7 +147,7 @@ export class LessonPage
     {
         this.panel.FocusStep();
         if (this.round === undefined)
-            this.session.NoteOpen(this.lesson);
+            this.session.NoteOpen(this.problem ?? this.lesson);
         this.ShowNotice();
     }
 
@@ -148,7 +161,33 @@ export class LessonPage
 
     private Advance(): void
     {
-        const { lesson } = this;
+        if (this.problem !== undefined)
+            this.AdvanceProblem(this.problem);
+        else
+            this.AdvanceLesson(this.lesson);
+    }
+
+    private AdvanceProblem(problem: Problem): void
+    {
+        if (problem.Screen() === "question")
+        {
+            if (!this.problemView.Commit(problem))
+                return;
+            this.session.NoteStep(problem);
+            AskToKeep();
+        }
+        else if (!problem.Next())
+        {
+            problem.Repeat(this.seed());
+            // The start view depends on the numbers.
+            return this.Show(problem);
+        }
+        this.ShowStep();
+        this.EndStep();
+    }
+
+    private AdvanceLesson(lesson: Lesson): void
+    {
         const hypothesisHeld = lesson.HypothesisHolds();
         const from = [...(lesson.ShowsResult() ? lesson.Values() : lesson.RestValues())];
         if (lesson.Runner().OpenQuestion() !== undefined)
@@ -159,7 +198,7 @@ export class LessonPage
             this.NoteAnswer();
         }
         else if (this.round !== undefined)
-            return this.round.more ? this.OpenReview() : this.Open(this.round.lesson);
+            return this.round.more ? this.OpenReview() : this.Open(this.round.from);
         else if (!lesson.Next())
             lesson.Repeat(this.seed());
 
@@ -188,27 +227,43 @@ export class LessonPage
         if (!changed)
             return;
         this.StopMove();
-        this.panel.ShowParagraphs(this.lesson);
-        this.controls.Show(this.lesson);
+        this.panel.ShowParagraphs(ViewOf(this.lesson, WordsOf(this.lesson)));
+        this.controls.Show(ControlsOf(this.lesson));
         this.Draw(this.lesson.Values());
+    }
+
+    private SetValue(index: number, value: number): void
+    {
+        if (this.problem === undefined)
+            return this.Change(this.lesson.SetValue(index, value));
+        if (this.problemView.SetValue(this.problem, index, value))
+            this.DrawStep();
     }
 
     private ShowStep(): void
     {
         this.StopMove();
-        this.main.dataset["step"] = this.lesson.Runner().Current();
-        this.panel.ShowStep(this.lesson, this.round && this.ReviewWords(this.round));
         this.ShowDue();
-        this.controls.Show(this.lesson);
-        this.Draw(this.lesson.Values());
+        if (this.problem !== undefined)
+        {
+            this.main.dataset["step"] = "problem";
+            this.problemView.Show(this.problem);
+        }
+        else
+        {
+            this.main.dataset["step"] = this.lesson.Runner().Current();
+            this.panel.Show(ViewOf(this.lesson, this.round === undefined ? WordsOf(this.lesson) : this.ReviewWords(this.round)));
+            this.controls.Show(ControlsOf(this.lesson));
+        }
+        this.DrawStep();
     }
 
-    private ReviewWords({ answered, more }: Round): StepWords
+    private ReviewWords({ from, answered, more }: Round): StepWords
     {
         const open = this.lesson.Runner().OpenQuestion() !== undefined;
         return {
             title: `Review ${answered + Number(open)} of ${answered + this.session.DueCount()}`,
-            primary: open ? "Commit" : more ? "Next review" : "Back to the lesson",
+            primary: open ? "Commit" : more ? "Next review" : IsProblem(from) ? "Back to the final problem" : "Back to the lesson",
             secondary: !open && more ? "Stop" : "",
             paragraphs: ReviewParagraphs(this.lesson, this.session.DaysUntilReview(this.lesson))
         };
@@ -228,13 +283,25 @@ export class LessonPage
         this.notice.hidden = text === "";
     }
 
+    private DrawStep(): void
+    {
+        if (this.problem === undefined)
+            this.Draw(this.lesson.Values());
+        else
+            this.DrawParts("", this.problem.ReadOuts(), this.problem.BuildScene());
+    }
+
     private Draw(shown: readonly number[]): void
     {
-        const banner = this.lesson.Banner();
+        this.DrawParts(this.lesson.Banner(), this.lesson.ReadOuts(shown), this.lesson.BuildScene(shown));
+    }
+
+    private DrawParts(banner: string, readOuts: ReadOut[], scene: Scene): void
+    {
         this.banner.textContent = banner;
         this.banner.hidden = banner === "";
-        this.controls.ShowNumbers(this.lesson, shown);
-        this.stage?.Show(this.lesson.BuildScene(shown));
+        this.controls.ShowNumbers(readOuts);
+        this.stage?.Show(scene);
     }
 
     private MoveFrom(from: readonly number[]): void
@@ -263,25 +330,5 @@ export class LessonPage
         cancelAnimationFrame(this.move);
         if (this.hint.textContent === moveHint)
             this.hint.textContent = this.turnHint;
-    }
-
-    private OpenLessonList(): void
-    {
-        const tracks = Map.groupBy(this.lessons, (lesson) => lesson.text.track);
-        const lists = [...tracks].map(([track, lessons]) => Make("section", {}, Make("h3", { textContent: track }), ...lessons.map((lesson) => this.MakeLessonButton(lesson))));
-        Find("#lessonList").replaceChildren(...lists);
-        this.lessonDialog.showModal();
-    }
-
-    private MakeLessonButton(lesson: Lesson): HTMLButtonElement
-    {
-        const button = MakeButton("", () =>
-        {
-            this.lessonDialog.close();
-            this.Open(lesson);
-        });
-        button.append(Make("span", { textContent: `${lesson.text.place} · ${lesson.text.title}` }), Make("small", { textContent: StateOf(lesson, this.session.DaysUntilReview(lesson)) }));
-        button.ariaCurrent = String(lesson === this.lesson);
-        return button;
     }
 }
