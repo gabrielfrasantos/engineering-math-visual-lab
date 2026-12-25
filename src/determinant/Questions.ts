@@ -2,8 +2,7 @@ import { DrawNumbers, Pick } from "../lesson/Draw";
 import { FormatNumber } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson/Question";
 import type { Random } from "../lesson/Random";
-import type { Matrix } from "../shapes/Matrix";
-import { Determinant } from "./Maps";
+import { Determinant, type Matrix } from "../shapes/Matrix";
 
 const exact = 0.001;
 const predictionMargin = 0.15;

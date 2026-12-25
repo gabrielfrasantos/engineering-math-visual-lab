@@ -1,6 +1,7 @@
 import { FormatNumber } from "../lesson/Format";
 import { blockSides, BoxCorners, type Vector3 } from "../lesson/Scene";
-import { type Matrix, Multiply } from "../shapes/Matrix";
+import { TripleProduct } from "../shapes/Arrows";
+import { Determinant, type Matrix, Multiply } from "../shapes/Matrix";
 
 export const cubeACentre: Vector3 = { x: -1, y: 0, z: 0 };
 export const cubeBCentre: Vector3 = { x: 1, y: 0, z: 0 };
@@ -15,18 +16,6 @@ export interface Numbers
     determinant?: number;
     cubeA: number;
     cubeB: number;
-}
-
-// The signed volume of the box whose edges are a, b and c.
-function TripleProduct(a: Vector3, b: Vector3, c: Vector3): number
-{
-    return a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) + a.z * (b.x * c.y - b.y * c.x);
-}
-
-export function Determinant(matrix: Matrix): number
-{
-    const [a, b, c, d, e, f, g, h, i] = matrix;
-    return TripleProduct({ x: a, y: d, z: g }, { x: b, y: e, z: h }, { x: c, y: f, z: i });
 }
 
 export function IsFlat(volumeFactor: number): boolean

@@ -135,7 +135,7 @@ A *recipe* is the app's word for a set of weights in a linear combination. F5 in
 | M1 A matrix moves space     | Theorem     | The images of three basis arrows decide the image of every arrow                        | The map is linear               | The origin moves: the three images predict the wrong point     |
 | M2 Order matters            | Proposition | Two turns about the same axis give the same result in either order                      | The axis is the same            | Two boxes that end in different positions                      |
 | M3 Determinant              | Theorem     | A map scales the volume of every solid by the same factor, the size of its determinant  | The map is linear               | A stretch that grows with x: two equal cubes, two factors      |
-| M4 Rank and null space      | Theorem     | Dimensions kept plus dimensions lost equals three                                       | The map is linear               | A fold: two arrows share an image, but none is lost to zero    |
+| M4 Rank and null space      | Theorem     | Dimensions kept plus dimensions lost equals three                                       | The map is linear               | A fold, then a flat map: two arrows share an image, none is lost |
 | M5 Solving equations        | Theorem     | Three planes meet in exactly one point, for every right-hand side                       | The determinant is not zero     | Parallel planes: no common point, or a whole line              |
 | M6 Projection               | Theorem     | The foot of the perpendicular is the closest point of the plane                         | The error is perpendicular      | A slanted drop that lands farther away                         |
 | M7 Eigenvectors             | Theorem     | A symmetric matrix has three perpendicular directions that it only stretches            | The matrix is symmetric         | A turn: only its axis keeps its direction                      |
@@ -154,7 +154,7 @@ true vector from known poses. Each step needs one lesson:
 | Read the crooked axes as the columns of a matrix         | M1     |
 | Put the mounting turn and the sensor in the right order  | M2     |
 | Find the reversed axis from the sign of the determinant  | M3     |
-| Reject a set of poses that lies in one plane             | M4     |
+| Reject poses that lie in one plane through the origin    | M4     |
 | Undo the matrix                                          | M5     |
 | Fit the matrix to noisy poses                            | M6     |
 | Find the direction with the most remaining error         | M7     |
@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Eight lessons in full
+### Part E — Nine lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -227,6 +227,24 @@ them. If they point in opposite directions, a turn about one of them is the oppo
 | Check   | A new matrix with one, two or three minus signs on the diagonal. The question asks for the volume factor and for the orientation.                                |
 
 The matrix of the prediction has the rows (2, 1, 0), (0, 1, 0) and (0, 0, 0.5).
+
+**M4 Rank and null space:** a cloud of dots fills a box around the origin. The matrix moves each dot. The image of space is blue. The arrows
+that go to the origin are orange.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** If a map is linear, the dimensions that it keeps and the dimensions that it loses add to 3." |
+| Predict | "A linear map sends space onto a plane: the images of all arrows fill this plane. Which arrows does the map send to the origin?" *Only (0, 0, 0). A whole line of arrows. A whole plane of arrows. Nobody can tell without the matrix.* |
+| Verdict | "Wrong. You took what the map keeps for what it loses. The map keeps 2 of the 3 dimensions, so it loses 3 − 2 = 1. The arrows that go to the origin fill a line." *(for "A whole plane")* |
+| Test    | "Move p to an arrow that the map sends to the origin." Then: "Now change the matrix until only (0, 0, 0) goes to the origin." |
+| Break   | "Switch 'linear' off. Compare the two numbers." The map takes the minus signs from y and z before the matrix acts. It keeps 2 dimensions and loses 0. |
+| Prove   | Seven lines. The first and the third one name the hypothesis: "Sums and multiples of lost arrows go to the origin too. Why: The map is linear." |
+| Keep    | "The rank counts the dimensions that a linear map keeps. The null space holds the arrows that it sends to the origin. What the map does not keep, it loses." |
+| Check   | One of three: which arrows go to the origin, for three given images; whether a given arrow goes to the origin, for two given images; or what two measured numbers say about a map. |
+
+A fold alone does not break the claim: it keeps 3 dimensions and loses 0. The fold must come before a flat map. Many matrices still reach 3
+after the fold, so the matrix of the broken case is fixed. In the first check, the matrices that keep 3 dimensions differ from a flat one in one
+sign only, so the learner must compute.
 
 **F1 If … then:** the ball and the box share their centre. The walls of the box are at 1.
 

@@ -3,11 +3,6 @@ import { Add } from "../shapes/Arrows";
 import { type Matrix, Multiply } from "../shapes/Matrix";
 import { FromPoint, ToPoint } from "../shapes/Place";
 
-// The numbers move in halves and tenths, and the rounding is far smaller.
-const rounding = 1e-9;
-
-export const basis: readonly [Vector3, Vector3, Vector3] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
-
 // The columns of the matrix are the images of the basis arrows, also when the map lifts the origin.
 export interface Map3
 {
@@ -42,9 +37,4 @@ export function Predict({ matrix }: Map3, arrow: Vector3): Vector3
 export function Apply(map: Map3, arrow: Vector3): Vector3
 {
     return Add(Predict(map, arrow), { ...origin, z: map.lift * (1 - arrow.x - arrow.y - arrow.z) });
-}
-
-export function SamePoint(a: Vector3, b: Vector3): boolean
-{
-    return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z)) < rounding;
 }

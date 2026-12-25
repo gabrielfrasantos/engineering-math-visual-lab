@@ -1,9 +1,9 @@
 import { labelGap, type Look, MarkCounterexample, origin, type Scene, StartScene, type Vector3, type View } from "../lesson/Scene";
-import { Add, Scale } from "../shapes/Arrows";
+import { Add, basis, SamePoint, Scale } from "../shapes/Arrows";
 import { identity, ToColumns } from "../shapes/Matrix";
 import { FromPoint } from "../shapes/Place";
-import { AddPath, AddPoint } from "../shapes/Scene";
-import { Apply, basis, type Map3, Predict, SamePoint, type State } from "./Map";
+import { AddArrow, AddPath, AddPoint } from "../shapes/Scene";
+import { Apply, type Map3, Predict, type State } from "./Map";
 
 export const startView: View = { azimuth: 0.75, elevation: 0.55, distance: 6, target: { x: 0.2, y: 0.3, z: 0.3 } };
 
@@ -25,14 +25,6 @@ function AddGrid(scene: Scene, map: Map3, look: Look): void
         line({ x: i, y: -gridEnd, z: 0 }, { x: i, y: gridEnd, z: 0 });
         line({ x: -gridEnd, y: i, z: 0 }, { x: gridEnd, y: i, z: 0 });
     }
-}
-
-// An arrow of length 0 has no direction to draw.
-function AddArrow(scene: Scene, to: Vector3, radius: number, look: Look, name: string): void
-{
-    if (!SamePoint(origin, to))
-        scene.arrows.push({ from: origin, to, radius, look });
-    scene.labels.push({ text: name, at: { ...to, z: to.z + labelGap }, beside: true });
 }
 
 // x times column 1, then y times column 2, then z times column 3.

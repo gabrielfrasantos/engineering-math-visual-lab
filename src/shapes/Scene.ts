@@ -1,4 +1,5 @@
-import { BoxCorners, labelGap, markerRadius, origin, type Scene, type Vector3 } from "../lesson/Scene";
+import { BoxCorners, labelGap, type Look, markerRadius, origin, type Scene, type Vector3 } from "../lesson/Scene";
+import { SamePoint } from "./Arrows";
 import { wall } from "./Place";
 import { EndOn, type Plane } from "./Plane";
 
@@ -40,4 +41,12 @@ export function AddPlane(scene: Scene, plane: Plane, edge: number): void
     });
     scene.blocks.push({ corners, look: "plane", filled: true });
     scene.labels.push({ text: "plane", at: { ...corners[7]!, z: corners[7]!.z + 2 * labelGap } });
+}
+
+// An arrow of length 0 has no direction to draw.
+export function AddArrow(scene: Scene, to: Vector3, radius: number, look: Look, name: string): void
+{
+    if (!SamePoint(origin, to))
+        scene.arrows.push({ from: origin, to, radius, look });
+    scene.labels.push({ text: name, at: { ...to, z: to.z + labelGap }, beside: true });
 }

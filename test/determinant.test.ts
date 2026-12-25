@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DeterminantLesson, entryLimit } from "../src/determinant/DeterminantLesson";
-import { Apply, cubeACentre, cubeBCentre, CubesDiffer, Determinant, IsFlat, MapCube, Measure, SignedVolume } from "../src/determinant/Maps";
+import { Apply, cubeACentre, cubeBCentre, CubesDiffer, IsFlat, MapCube, Measure, SignedVolume } from "../src/determinant/Maps";
 import { PoseCheck, PosePrediction } from "../src/determinant/Questions";
 import { BuildScene } from "../src/determinant/Scene";
 import { FormatNumber } from "../src/lesson/Format";
 import { Verdict } from "../src/lesson/Question";
 import { Random } from "../src/lesson/Random";
 import { origin } from "../src/lesson/Scene";
-import { identity, type Matrix } from "../src/shapes/Matrix";
+import { Determinant, identity, type Matrix } from "../src/shapes/Matrix";
 import { AdvanceTo, Labels, Numbers, Panel, Seeds } from "./Helpers";
 
 // Independent of the lesson: Gaussian elimination with row exchanges.

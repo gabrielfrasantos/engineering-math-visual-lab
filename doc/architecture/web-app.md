@@ -39,6 +39,7 @@ graph TD
     Catalogue --> Linear[src/linear]
     Catalogue --> Order[src/order]
     Catalogue --> Determinant[src/determinant]
+    Catalogue --> Rank[src/rank]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
     Axioms --> Shapes
@@ -47,6 +48,7 @@ graph TD
     Linear --> Shapes
     Order --> Shapes
     Determinant --> Shapes
+    Rank --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
 ```
 

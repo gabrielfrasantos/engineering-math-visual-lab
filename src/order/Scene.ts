@@ -1,6 +1,6 @@
 import { labelGap, type Look, MarkCounterexample, origin, type Scene, StartScene, type Vector3, type View } from "../lesson/Scene";
-import { Add, Scale } from "../shapes/Arrows";
-import { bothTurns, Follow, Size, type State, ToTurns, type Turn, Unit } from "./Turns";
+import { Add, Scale, Size, Unit } from "../shapes/Arrows";
+import { bothTurns, Follow, type State, ToTurns, type Turn } from "./Turns";
 
 export const startView: View = { azimuth: 0.7, elevation: 0.5, distance: 5.4, target: { x: 0, y: 0, z: 0.1 } };
 

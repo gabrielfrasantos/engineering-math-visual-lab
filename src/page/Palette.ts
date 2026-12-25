@@ -20,6 +20,8 @@ const light: Palette = {
     insideOut: { color: 0xe67e22, opacity: 0.72 },
     ball: { color: 0x3498db, opacity: 0.3 },
     plane: { color: 0x3498db, opacity: 0.2 },
+    lost: Solid(0xe67e22),
+    lostPlane: { color: 0xe67e22, opacity: 0.25 },
     point: Solid(0x1f2937),
     counterexample: Solid(0xc0392b)
 };

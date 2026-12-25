@@ -1,11 +1,10 @@
 import type { Vector3 } from "../lesson/Scene";
-import { Add, Scale } from "../shapes/Arrows";
+import { Add, basis, Cross, Dot, Scale, Unit } from "../shapes/Arrows";
 import { FromPoint, ToPoint } from "../shapes/Place";
 
 // The rounding of an angle is far smaller, in degrees.
 const sameAngle = 1e-4;
 const fullTurn = 360;
-const basis: readonly Vector3[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
 export const bothTurns = 2;
 
 export interface Turn
@@ -36,26 +35,6 @@ export function ToState(values: readonly number[]): State
 export function FromState({ first, second, apart, progress, axis, towards }: State): number[]
 {
     return [first, second, apart, progress, ...FromPoint(axis), ...FromPoint(towards)];
-}
-
-export function Dot(u: Vector3, v: Vector3): number
-{
-    return u.x * v.x + u.y * v.y + u.z * v.z;
-}
-
-function Cross(u: Vector3, v: Vector3): Vector3
-{
-    return { x: u.y * v.z - u.z * v.y, y: u.z * v.x - u.x * v.z, z: u.x * v.y - u.y * v.x };
-}
-
-export function Size(u: Vector3): number
-{
-    return Math.sqrt(Dot(u, u));
-}
-
-export function Unit(u: Vector3): Vector3
-{
-    return Scale(1 / Size(u), u);
 }
 
 function ToRadians(degrees: number): number

@@ -1,12 +1,12 @@
 import { DrawNumbers, Pick } from "../lesson/Draw";
-import { FormatNumber } from "../lesson/Format";
+import { FormatNumber, SumInWords, ToFactor } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
-import { Add, Scale } from "../shapes/Arrows";
-import { type Columns, FromColumns, type Matrix, ToColumns } from "../shapes/Matrix";
+import { Add, basis, SamePoint, Scale, Size } from "../shapes/Arrows";
+import { type Columns, FromColumns, ImagesInWords, type Matrix, ToColumns } from "../shapes/Matrix";
 import { FromPoint, InWords, ToPoint } from "../shapes/Place";
-import { Apply, basis, FromState, Predict, SamePoint, type State } from "./Map";
+import { Apply, FromState, Predict, type State } from "./Map";
 
 type Three<T> = readonly [T, T, T];
 
@@ -29,11 +29,6 @@ function DrawState(random: Random): State
     return { arrow: DrawArrow(random, [-1, 0, 1, 2]), map: { matrix: FromColumns([column(), column(), column()]), lift: 0 } };
 }
 
-function Size({ x, y, z }: Vector3): number
-{
-    return Math.hypot(x, y, z);
-}
-
 // The arrow goes along at least two axes, and no image is at the origin or outside the start view.
 function IsClear({ arrow, map }: State): boolean
 {
@@ -41,26 +36,9 @@ function IsClear({ arrow, map }: State): boolean
     return FromPoint(arrow).filter((times) => times !== 0).length >= 2 && images.every((image) => Size(image) > 0 && Size(image) <= farthestImage);
 }
 
-function ToFactor(times: number): string
-{
-    return times < 0 ? `(${FormatNumber(times)})` : FormatNumber(times);
-}
-
-// Such as 2 · e₁ + 1 · e₂, without the parts that are 0.
-function SumInWords(times: readonly number[], parts: readonly string[]): string
-{
-    return times.map((each, i) => ({ each, part: parts[i]! })).filter(({ each }) => each !== 0).map(({ each, part }) => `${ToFactor(each)} · ${part}`).join(" + ");
-}
-
 function ColumnSum({ arrow, map }: State): string
 {
     return SumInWords(FromPoint(arrow), ToColumns(map.matrix).map(InWords));
-}
-
-function ImagesInWords({ map }: State): string
-{
-    const [first, second, third] = ToColumns(map.matrix).map((column, i) => `${InWords(basis[i]!)} to ${InWords(column)}`);
-    return `${first}, ${second} and ${third}`;
 }
 
 function ToPosed(state: State, seed: number, prompt: string, answers: Answer[], fact: string): PosedQuestion
@@ -105,7 +83,7 @@ export function PosePrediction(seed: number): PosedQuestion
         { text: oneNumberEach, misconception: "You took one number from each image. The arrow needs all of each image." }
     ], seed);
     answers.push({ text: "Nobody can tell from these three images.", misconception: ownCase });
-    return ToPosed(state, seed, `A linear map sends ${ImagesInWords(state)}. Where does it send ${arrow}?`, answers,
+    return ToPosed(state, seed, `A linear map sends ${ImagesInWords(state.map.matrix)}. Where does it send ${arrow}?`, answers,
         `${arrow} is ${SumInWords(FromPoint(state.arrow), names)}, and a linear map keeps sums and multiples. Its image is ${ColumnSum(state)} = ${right}`);
 }
 
@@ -126,7 +104,7 @@ function AskLinear(seed: number, random: Random): PosedQuestion
     const [arrow, image, predicted] = [state.arrow, Apply(state.map, state.arrow), Predict(state.map, state.arrow)].map(InWords);
     const fact = fits ? "This map does the same. Four arrows fit, but “linear” speaks about every arrow. The scene shows the linear map with these images."
         : `This map sends it to ${image}. The scene shows such a map: it lifts the origin to ${InWords({ x: 0, y: 0, z: state.map.lift })}.`;
-    return ToPosed(state, seed, `A map sends ${ImagesInWords(state)}. It sends ${arrow} to ${image}. Is the map linear?`, [
+    return ToPosed(state, seed, `A map sends ${ImagesInWords(state.map.matrix)}. It sends ${arrow} to ${image}. Is the map linear?`, [
         { text: "No. The last image does not fit the first three.", misconception: fits ? missedSum : "" },
         { text: "It can be linear. The four images fit, but they do not prove it.", misconception: fits ? "" : missedSum },
         { text: "Yes. The four images prove it.", misconception: "You took four arrows for a proof. “Linear” speaks about every arrow." }
@@ -188,7 +166,7 @@ function AskSign(seed: number, random: Random): PosedQuestion
     const answers = ([[1, "Positive."], [0, "Zero."], [-1, "Negative."]] as const).map(([sign, text]): Answer =>
         ({ text, misconception: sign === wanted ? "" : mistakes.find(({ value }) => Math.sign(value) === sign)?.misconception ?? "The sum has another sign." }));
     const products = SumInWords(FromPoint(state.arrow), ToColumns(state.map.matrix).map((column) => ToFactor(column[axis])));
-    return ToPosed(state, seed, `A linear map sends ${ImagesInWords(state)}. Is the ${axis} of the image of ${InWords(state.arrow)} positive, zero or negative?`, answers,
+    return ToPosed(state, seed, `A linear map sends ${ImagesInWords(state.map.matrix)}. Is the ${axis} of the image of ${InWords(state.arrow)} positive, zero or negative?`, answers,
         `Take the ${axis} of each image, as many times as the arrow goes along each axis: ${products} = ${FormatNumber(Predict(state.map, state.arrow)[axis])}.`);
 }
 
