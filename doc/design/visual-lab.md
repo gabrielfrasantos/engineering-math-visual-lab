@@ -2,19 +2,19 @@
 title: "Engineering Math Visual Lab Design"
 type: design
 status: approved
-version: 1.0.0
+version: 1.1.0
 component: "tool-visual-lab"
-date: 2026-12-24
+date: 2026-12-25
 ---
 
 | Field     | Value                              |
 |-----------|------------------------------------|
 | Title     | Engineering Math Visual Lab Design |
 | Type      | design                             |
-| Status    | approved                           |
-| Version   | 1.0.0                              |
+| Status    | approved, except Part K (proposed) |
+| Version   | 1.1.0                              |
 | Component | tool-visual-lab                    |
-| Date      | 2026-12-24                         |
+| Date      | 2026-12-25                         |
 
 > **Implementation-blind document**: it describes behaviour, structure and responsibilities, not code.
 > The [architecture document](../architecture/web-app.md) names the technology and the deployment.
@@ -120,13 +120,8 @@ does not. F3 teaches what a definition, an axiom and a proposition are. Its clai
 definition of a vector space. F5 proves its one claim directly, by contrapositive and by contradiction.
 A *recipe* is the app's word for a set of weights in a linear combination. F5 introduces the formal term.
 
-**Track 1 final problem.** The app states a false claim: "Any three arrows reach every point in space." The learner:
-
-1. rewrites it as "if … then"
-2. finds a counterexample
-3. names the axiom or definition that the arrows still obey
-4. states the missing hypothesis, which is linear independence
-5. orders the lines of the proof
+**Track 1 final problem.** The learner takes a false claim apart and repairs it: "Any three arrows reach every point in space."
+See [Part K](#part-k--the-final-problems).
 
 **Track 2 — Matrices.** What a matrix does to space.
 
@@ -146,20 +141,8 @@ M2 also shows two half turns about perpendicular axes. They give the same result
 hypothesis is therefore sufficient and not necessary, and the lesson says so. M8 counts a zero arrow as
 perpendicular to every arrow, because a matrix can flatten a direction to zero.
 
-**Track 2 final problem.** A three-axis sensor has crooked axes, and one axis is reversed. The learner recovers the
-true vector from known poses. Each step needs one lesson:
-
-| Step                                                     | Lesson |
-|----------------------------------------------------------|--------|
-| Read the crooked axes as the columns of a matrix         | M1     |
-| Put the mounting turn and the sensor in the right order  | M2     |
-| Find the reversed axis from the sign of the determinant  | M3     |
-| Reject poses that lie in one plane through the origin    | M4     |
-| Undo the matrix                                          | M5     |
-| Fit the matrix to noisy poses                            | M6     |
-| Find the direction with the most remaining error         | M7     |
-| Separate the turn of the sensor from its stretch         | M8     |
-| Choose the pose set that amplifies noise least           | M9     |
+**Track 2 final problem.** A three-axis sensor has crooked axes, one axis is reversed, and its mount is turned. The learner recovers
+the true arrow. See [Part K](#part-k--the-final-problems).
 
 **Algorithm pages behind the lessons:** the app computes its own numbers. These pages give the full theory, and their
 library gives the embedded code.
@@ -507,6 +490,8 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 | A right review answer                                      | The interval grows: 1, 3, 7, then 21 days               |
 | A right review answer at 21 days                           | The claim leaves the reviews                            |
 | A wrong answer to a claim that left                        | The claim is due after 1 day                            |
+| A wrong answer in a final problem (proposed)               | The claim of the lesson of that step is due after 1 day |
+| A right answer in a final problem (proposed)               | Nothing changes                                         |
 
 - A review asks the check question of the lesson with new numbers. It never repeats the numbers of the last check or review.
   The prediction is not used: in most lessons its right answer is always the same.
@@ -517,12 +502,11 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 - A review does not change the step, the numbers or the completion of the lesson. An open review question is not kept:
   the next visit asks with other numbers.
 - The lesson list says when each complete lesson comes back.
-- The final problem of a track opens when all lessons of the track are complete.
 
 ### Part I — Progress
 
 - The app stores progress after each step and each committed answer, so a closed page loses no answer.
-- The next visit opens the last open lesson at the last step reached. The controls return to the numbers of that step.
+- The next visit opens the last open lesson at the last step reached. The same holds for a final problem (proposed). The controls return to the numbers of that step.
 - The record holds a fingerprint of each question and its numbers. If an update changes a question, the lesson starts again and keeps
   its completion. The app never judges an old answer against a new question.
 - Progress belongs to one browser on one device. The learner moves it with an export and an import.
@@ -530,6 +514,7 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 - The app sets an unreadable record aside, starts with empty progress and lets the learner copy the old record.
   A second unreadable record does not replace the first.
 - The record holds each answer with its time. The dates of the reviews follow from these answers, so they are not stored.
+- Final problems need a new version of the record (proposed). The page still reads the older versions.
 - An older version of the page does not change a record from a newer version. It says so and runs without saving.
 - Two open pages share one record. When one page saves a new step or answer, the other page takes it over.
   A lesson that did not change keeps its controls.
@@ -547,6 +532,137 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 - If the browser takes the 3D scene away, the app draws it again when the browser returns it.
 - A new version reaches the learner with the next visit. There is no installation and no update question.
 - After the first load, a lesson needs no network.
+
+### Part K — The final problems
+
+> **Status of this part:** proposed. No part of it is built.
+
+A final problem closes a track. It is one task in several steps, and each step uses one lesson of the track. It teaches no new claim.
+It opens when every lesson of its track is complete. Before that, the lesson list shows it with the lessons that are missing.
+
+**One step.** Each step has two screens:
+
+1. The question. The scene shows what the learner knows. The controls that give the answer are free, and the result stays hidden.
+2. The verdict. It starts with "Right." or "Wrong.", names the misconception and shows the numbers. The scene shows the result.
+
+**Three ways to answer:**
+
+| Way   | The learner                                        | The app judges                                                    | The misconception of a wrong answer                      |
+|-------|----------------------------------------------------|-------------------------------------------------------------------|----------------------------------------------------------|
+| Pick  | Picks one of three or four answers                 | The answer, as in a lesson                                        | One for each answer, as in a lesson                      |
+| Set   | Sets numbers with the controls of the scene        | The numbers, against its own result. It accepts every right case. | The step lists known wrong results. For any other numbers, the verdict names the rule that they break |
+| Order | Moves the lines of a proof up or down with buttons | The order                                                         | The first line that uses something no line above it gives |
+
+**Rules:**
+
+- An answer is final, as in a lesson. After a wrong answer, the app gives the right result, and the next step starts from it.
+  One mistake therefore never spoils the steps after it.
+- [Part H](#part-h--review) says how a wrong answer brings a claim back. Two wrong answers for one lesson give one review.
+  The final problem itself never comes back as a review.
+- The last screen counts the right answers and names the lessons that come back. It gives no grade and no praise.
+- The learner can leave after any step and go on later. All steps use one seed, so their numbers fit together.
+- The first round uses the fixed numbers below. A repeat draws new ones. The app redraws when a right answer is not on the steps of
+  the controls, or when two answers of a "Pick" step are the same. In a "Set" step, it drops a known wrong result that is right for the new numbers.
+- Where the words decide, and not the numbers, the right answer of a repeat is the same. The app says so before a repeat.
+- A verdict never shows the answer of a later step.
+
+**Foundations: repair a false claim.** The arrows u (1, 0, 0.5) and v (0, 1, 0.5) are fixed. The arrow w starts at (0, 0, 1).
+
+| Step | Lesson | Way   | Question                                                                                                     | Right answer                                                             | Wrong answers |
+|------|--------|-------|--------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|---------------|
+| 1    | F1     | Pick  | "Someone claims: 'Any three arrows reach every point in space.' Which 'if … then' sentence says the same?"  | "If u, v and w are arrows in space, then every point has a recipe."      | "If every point has a recipe, then there are three arrows." *(converse)* "If u, v and w are arrows in space, then some point has a recipe." *(some for every)* |
+| 2    | F2     | Set   | "The claim is false. Place w so that u, v and w are a counterexample."                                       | Every w in the plane of u and v                                          | Any other w. The verdict gives a recipe for a point outside the plane of u and v. |
+| 3    | F3     | Pick  | "These three arrows do not reach every point. What is still true for the points that they reach?"           | "They are a vector space. Sums and multiples stay among them."           | "They are no vector space, because points are missing." *(a vector space need not fill space)* "They are a vector space with three dimensions, because there are three arrows." *(counts arrows for dimensions)* |
+| 4    | F5     | Pick  | "Which hypothesis repairs the claim, and asks for no more than it needs?"                                    | "Only the recipe (0, 0, 0) reaches the origin."                          | "No arrow is zero." "No two arrows are on one line." *(both too weak)* "The arrows are perpendicular, and none is zero." *(more than it needs)* |
+| 5    | F5     | Order | "Put the lines of the proof in order."                                                                       | The order below                                                          | Any other order |
+| 6    | F4     | Pick  | "The repaired claim is now a theorem. What follows at once from it and the lemma of two recipes?" | "Every point has exactly one recipe."                                    | "Every point has many recipes." *(two of them give a recipe that the hypothesis forbids)* "The three arrows are perpendicular." *(more than the hypothesis says)* "Any three arrows reach every point." *(the hypothesis is forgotten)* |
+
+After a right answer in step 2, steps 3 and 4 use the counterexample of the learner. After a wrong one, they use w = u + v.
+They also use w = u + v when the learner's w is zero, or on the line of u or of v. The weak hypotheses of step 4 would reject such a w.
+
+The lines of step 5, in the right order. Each line uses the one above it, so no other order is a proof:
+
+1. "u is not zero. Otherwise the recipe (1, 0, 0) reaches the origin. So u reaches a line."
+2. "v is not on that line. Otherwise v = k u, and the recipe (k, −1, 0) reaches the origin. So u and v reach a plane."
+3. "w is not in that plane. Otherwise w = a u + b v, and the recipe (a, b, −1) reaches the origin."
+4. "Take any point p. Go from p along w, forwards or backwards. This line crosses the plane, because w leaves it. Call the crossing q."
+5. "q is on the plane, so q is c u + d v. p is q plus some times w. So p has a recipe."
+
+The verdict calls this a sketch. It takes one fact as given: in space, a line that leaves a plane crosses it. This fact holds because space has three dimensions.
+The last screen names the hypothesis: *linear independence*.
+
+**Matrices: recover the true arrow.** A sensor reads an arrow, such as a magnetic field. Its maker gives three readings: (1, 0, 0) reads
+(1.5, 0.5, 0), (0, 1, 0) reads (0.5, 1.5, 0) and (0, 0, 1) reads (0, 0, −1). S is the matrix of the sensor.
+
+| Step | Lesson | Way  | Question                                                                                                                              | Right answer                                    | Wrong answers |
+|------|--------|------|---------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------|---------------|
+| 1    | M1     | Set  | "The true arrow is (2, 1, 1). Set the reading."                                                                                       | (3.5, 2.5, −1)                                  | (2, 1, 1) *(the true arrow)*. (3.5, 2.5, 1) *(the sign of the third reading is lost)*. Any other numbers: they are not the recipe (2, 1, 1) of the three readings. |
+| 2    | M2     | Pick | "The mount turns the true arrow by a quarter turn about z, from x to y. Then the sensor reads it. R is the turn. Which matrix does both?" | "A = S R."                                      | "A = R S." *(reads the product from left to right)* "Both products are the same matrix." *(takes the order as free)* |
+| 3    | M3     | Pick | "All true arrows with a length of 1 or less fill a ball. What do their readings fill, after A?"                                                      | "Twice the volume, and space is mirrored."      | "Twice the volume, and space is not mirrored." *(the sign is lost)* "Half the volume, and space is mirrored." *(the minus sign taken for a loss of volume)* "The same volume. A turn changes no volume." *(the sensor is forgotten)* |
+| 4    | M4     | Pick | "The z axis of the sensor is old. You can check A with three known arrows, the poses. Which set finds all nine numbers?"              | "(1, 0, 1), (0, 1, 1) and (1, 1, 0)."           | "(1, 0, 1), (0, 1, 1) and (1, 1, 2)." "(1, 0, 0), (0, 1, 0) and (1, 1, 0)." *(in both, the third pose is the sum of the others)* "Every set. Three poses are enough." *(counts poses for dimensions)* |
+| 5    | M5     | Set  | "The mounted sensor reads (−2.5, 0.5, 1). Set the true arrow. Use A as the maker gives it."                                           | (1, 2, −1)                                      | (−2.5, 0.5, 1) *(the reading)*. (−2, 1, −1) *(the mount is left out)*. Any other arrow: the verdict shows its reading beside the given one. |
+| 6    | M6     | Set  | "The third row of A is now (0, b, c). Three poses give noisy third readings. Set b and c for the closest fit."                       | b = 0, c = −1.25                                | A fit through two readings that misses the third one. Any other fit: its error is not perpendicular to the plane of all fits. |
+| 7    | M7     | Pick | "The symmetric matrix E collects the squared errors of many later readings. Along which direction is the error largest?"             | "(1, 1, 0)."                                    | "(1, −1, 0)." and "(0, 0, 1)." *(E stretches them, but less)* "(1, 0, 0)." *(the largest number of E, but E does not keep this direction)* |
+| 8    | M8     | Pick | "A sends (1, −1, 0) to (2, 2, 0), (1, 1, 0) to (−1, 1, 0) and (0, 0, 1) to (0, 0, −1.25). The images are perpendicular too. Which sizes do the stretch factors of A have?"                               | "2, 1 and 1.25."                                | "2.828, 1.414 and 1.25." *(not divided by the length of the arrow)* "1, 1 and 1. A turn changes no length." *(the stretch between the turns is forgotten)* |
+| 9    | M9     | Pick | "Each of three pose sets has its own matrix, with these stretch factors. Which set gives the smallest limit on the growth of a relative error?" | "Set 2: 1.5, 1 and 0.5."                         | "Set 1: 1.2, 0.8 and 0.3." *(the smallest factors)* "Set 3: 3, 2 and 0.6." *(the largest smallest factor)* |
+
+The numbers behind the steps:
+
+- **Steps 2 and 3:** A has the rows (0.5, −1.5, 0), (1.5, −0.5, 0) and (0, 0, −1). Its determinant is −2. The verdict of step 3 says that the sign tells
+  that A mirrors space, and not which axis does it. The third reading of the maker shows the axis: z.
+- **Step 6:** the poses are (0, 1, 0), (0, 1, 1) and (0, 0, 1). The third readings are 0.25, −1.5 and −1. The three poses lie in one plane.
+  They are enough here only because the first number of the row is known. The text says so. From this step on, the third row of A is (0, 0, −1.25).
+- **Step 7:** E has the rows (3, 1, 0), (1, 3, 0) and (0, 0, 1). Its factors are 4, 2 and 1.
+- **Step 8:** the question asks for sizes, because A mirrors space and one factor is negative.
+- **Step 9:** the limits are 1.5 / 0.5 = 3, 1.2 / 0.3 = 4 and 3 / 0.6 = 5.
+
+The scene of the last screen shows the stretched ball of the readings, then the round ball after the correction.
+
+**Controls of the "Set" steps:**
+
+| Step          | Numbers          | Range    | Step | Start      |
+|---------------|------------------|----------|------|------------|
+| Foundations 2 | The three of w   | −2 to 2  | 0.5  | (0, 0, 1)  |
+| Matrices 1    | Three            | −4 to 4  | 0.5  | (0, 0, 0)  |
+| Matrices 5    | Three            | −4 to 4  | 0.5  | (0, 0, 0)  |
+| Matrices 6    | b and c          | −2 to 2  | 0.25 | b = 1, c = 0 |
+
+**New numbers in a repeat:**
+
+| Numbers                      | Drawn from                                                                                                   |
+|------------------------------|--------------------------------------------------------------------------------------------------------------|
+| u and v                      | (1, 0, g) and (0, 1, h). g and h are −1, −0.5, 0, 0.5 or 1, and not both 0.                                  |
+| The first two rows of S      | (m, n, 0) and (n, m, 0). m + n and m − n are 2 and 1, 3 and 1, 3 and 2, or 2.5 and 1.5.                      |
+| The third row of S           | (0, 0, −1) or (0, 0, 1). So the sensor mirrors space in some repeats only.                                   |
+| The mount                    | A quarter turn about z, from x to y or from y to x.                                                          |
+| The aged third factor        | 1.25 or 0.75 times the old one.                                                                              |
+| The noise of step 6          | (0.25, −0.25, 0.25) or its opposite.                                                                         |
+| True arrows of steps 1 and 5 | Three whole numbers from −2 to 2, none of them 0. The two arrows differ.                                     |
+| E                            | (m, n, 0), (n, m, 0) and (0, 0, k). The three factors m + n, m − n and k are different whole numbers, 1 to 6. |
+| The pose sets of step 9      | Three different condition numbers from 3 to 8. Neither the smallest factors nor the largest smallest factor belong to the right set. |
+
+Each decision is exact: the nearest wrong case is one step of a control away, so rounding never decides. The fixed numbers above are the
+fallback set.
+
+**The page.** A final problem uses the page of a lesson. The line above the title counts the steps: "Step 5 of 9". A proof to order looks like this:
+
+```text
++--------------------------------------------+
+| Final problem · Foundations                |
+| Step 5 of 6: Order the proof               |
+|                                            |
+| 1  w is not in that plane. …     [up][down]|
+| 2  u is not zero. …              [up][down]|
+| 3  Take any point p. …           [up][down]|
+| 4  v is not on that line. …      [up][down]|
+| 5  q is on the plane. …          [up][down]|
+|                                            |
+| [ Commit ]                                 |
++--------------------------------------------+
+```
+
+The buttons work with touch, mouse, keyboard and screen reader. Dragging does not work with all four, so the app does not use it. The start order is never the
+right one.
 
 ---
 
@@ -588,6 +704,9 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 | Question        | Numbers            | Ranges, margin and a fixed fallback set                       | The fallback set is outside the margin             |
 | Attempt         | Result             | Lesson, step or review, seed, chosen answer, verdict, time    | Written at commit                                  |
 | Bookmark        | Position           | Lesson, step, completion, seeds, fingerprints, answers        | One per lesson                                     |
+| Final problem   | Steps              | Ordered steps, each with one lesson, one way to answer and one result | Proposed. Every lesson of the track has a step      |
+| Problem mark    | Position           | Problem, step, completion, seed, fingerprint, answers         | Proposed. One per final problem                    |
+| Problem attempt | Result             | Problem, step, lesson, seed, answer as text, verdict, time    | Proposed. The answer is a choice, numbers or an order. It never replaces the seed of the last check |
 | Review entry    | Schedule           | Claim, interval in days, due date                             | At most one entry per claim. Computed from the attempts |
 | Progress record | Version            | Version of the record layout                                  | A newer version is read-only for an older app      |
 
@@ -614,6 +733,19 @@ stateDiagram-v2
 - The controls are locked in *Claim*, *Predict* and *Check*. They unlock in *Test* and stay unlocked until *Check*.
 - A learner who leaves before *Complete* returns to the last step reached. A committed answer stays committed.
 - A learner can repeat a complete lesson. The repeat uses new numbers and does not remove the completion.
+
+One final problem (proposed):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Question : Every lesson of the track is complete
+    Question --> StepVerdict : Answer committed
+    StepVerdict --> Question : Next step
+    StepVerdict --> Result : Last step
+    Result --> Question : Repeat with new numbers
+    Result --> [*]
+```
 
 ---
 
