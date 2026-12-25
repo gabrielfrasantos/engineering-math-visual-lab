@@ -1,5 +1,5 @@
 import type { Vector3 } from "../lesson/Scene";
-import { basis, TripleProduct } from "./Arrows";
+import { Add, basis, Dot, Scale, TripleProduct } from "./Arrows";
 import { InWords } from "./Place";
 
 // Row by row.
@@ -43,4 +43,22 @@ export function ImagesInWords(matrix: Matrix): string
 export function Determinant(matrix: Matrix): number
 {
     return TripleProduct(...ToColumns(matrix));
+}
+
+export function ToTriple(arrows: readonly Vector3[]): Columns
+{
+    const [u, v, w] = arrows as [Vector3, Vector3, Vector3];
+    return [u, v, w];
+}
+
+export function ImagesOf(matrix: Matrix, [u, v, w]: Columns): Columns
+{
+    return [Multiply(matrix, u), Multiply(matrix, v), Multiply(matrix, w)];
+}
+
+// The matrix that sends three perpendicular arrows to the images.
+export function FromImages(arrows: Columns, images: Columns): Matrix
+{
+    const image = (point: Vector3) => images.reduce((sum, each, i) => Add(sum, Scale(Dot(arrows[i]!, point) / Dot(arrows[i]!, arrows[i]!), each)), { x: 0, y: 0, z: 0 });
+    return FromColumns([image(basis[0]), image(basis[1]), image(basis[2])]);
 }

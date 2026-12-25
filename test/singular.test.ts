@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { type PosedQuestion, Verdict } from "../src/lesson/Question";
 import type { Vector3 } from "../src/lesson/Scene";
-import { FittingTurn, FromImages, ToState } from "../src/singular/Frame";
+import { FittingTurn, ToState } from "../src/singular/Frame";
 import { CaseOf, fixedCounts, fixedKinds, fixedStretchings, KindOf, LongestOf, PoseCheck, PosePrediction } from "../src/singular/Questions";
 import { SingularLesson } from "../src/singular/SingularLesson";
+import { FromImages } from "../src/shapes/Matrix";
 import { AdvanceTo, Labels, Numbers, Panel, Put, Seeds } from "./Helpers";
 
 type Three = [Vector3, Vector3, Vector3];

@@ -3,11 +3,12 @@ import { FormatDigits, FormatNumber } from "../lesson/Format";
 import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson/Question";
 import { Opposite, Random } from "../lesson/Random";
 import { basis, Dot, Scale, Size } from "../shapes/Arrows";
-import { type Columns, FromColumns } from "../shapes/Matrix";
-import { DrawFlatArrows } from "../shapes/Perpendicular";
+import { type Columns, FromColumns, FromImages, ToTriple } from "../shapes/Matrix";
+import { DrawAxisArrows, DrawEvenArrows, DrawFlatArrows, DrawPerpendicular } from "../shapes/Perpendicular";
 import { InWords } from "../shapes/Place";
-import { AngleBetween, FromImages, FromState, type Pair, pairs, SlantedPairs, type State } from "./Frame";
-import { Disturb, DrawAxisArrows, DrawEvenArrows, DrawPerpendicular, DrawPlacedSlant, IsReadable, Reflect, Skew, startImages, ToTriple } from "./Images";
+import { FactorsOf, type Stretching } from "../shapes/Stretching";
+import { AngleBetween, FromState, type Pair, pairs, SlantedPairs, type State } from "./Frame";
+import { Disturb, DrawPlacedSlant, IsReadable, Reflect, Skew, startImages } from "./Images";
 import { arrowNames } from "./Scene";
 
 export const largestEntry = 3;
@@ -165,18 +166,6 @@ function AskKind(seed: number, random: Random): PosedQuestion
     ];
     const texts: Four = ["Every three.", "u, v and w, but not every three.", "Not u, v and w, but some other three.", "No three."];
     return PoseBasis(images, seed, "Which three perpendicular arrows stay perpendicular?", ToAnswers(texts, misconceptions, kinds.indexOf(kind)), KindFact(images, kind));
-}
-
-interface Stretching
-{
-    arrows: Columns;
-    images: Columns;
-}
-
-function FactorsOf({ arrows, images }: Stretching): [number, number, number]
-{
-    const factor = (i: 0 | 1 | 2) => Size(images[i]) / Size(arrows[i]);
-    return [factor(0), factor(1), factor(2)];
 }
 
 // The place of the arrow with the largest factor. 3 when the longest axis of the stretched ball is between two of the arrows.

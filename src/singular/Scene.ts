@@ -1,8 +1,8 @@
 import { BoxCorners, labelGap, MarkCounterexample, origin, type Scene, StartScene, type View } from "../lesson/Scene";
 import { Add } from "../shapes/Arrows";
-import { FromColumns, Multiply } from "../shapes/Matrix";
+import { FromColumns, ImagesOf, Multiply } from "../shapes/Matrix";
 import { AddArrow } from "../shapes/Scene";
-import { ArePerpendicular, BallAxes, ImagesOf, type State, Turned } from "./Frame";
+import { ArePerpendicular, BallAxes, type State, Turned } from "./Frame";
 
 export const startView: View = { azimuth: 0.5, elevation: 0.9, distance: 5.8, target: { x: 0, y: 0, z: 0.1 } };
 

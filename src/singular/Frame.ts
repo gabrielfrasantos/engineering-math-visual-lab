@@ -1,6 +1,6 @@
 import type { Vector3 } from "../lesson/Scene";
-import { Add, Combine, Cross, Dot, Scale, Size, Unit } from "../shapes/Arrows";
-import { type Columns, FromColumns, type Matrix, Multiply, ToColumns } from "../shapes/Matrix";
+import { Combine, Cross, Dot, Scale, Size, Unit } from "../shapes/Arrows";
+import { type Columns, FromColumns, FromImages, ImagesOf, type Matrix, ToColumns, ToTriple } from "../shapes/Matrix";
 
 const rounding = 1e-9;
 
@@ -28,18 +28,6 @@ export function Turned({ turn, arrows }: State): Columns
     const [u, v, w] = arrows;
     const [cosine, sine] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
     return [Combine([cosine, sine], u, v), Combine([-sine, cosine], u, v), w];
-}
-
-export function ImagesOf(matrix: Matrix, [u, v, w]: Columns): Columns
-{
-    return [Multiply(matrix, u), Multiply(matrix, v), Multiply(matrix, w)];
-}
-
-// The matrix that sends three perpendicular arrows to the images.
-export function FromImages(arrows: Columns, images: Columns): Matrix
-{
-    const image = (point: Vector3) => images.reduce((sum, each, i) => Add(sum, Scale(Dot(arrows[i]!, point) / Dot(arrows[i]!, arrows[i]!), each)), { x: 0, y: 0, z: 0 });
-    return FromColumns([image({ x: 1, y: 0, z: 0 }), image({ x: 0, y: 1, z: 0 }), image({ x: 0, y: 0, z: 1 })]);
 }
 
 // The zero arrow counts as perpendicular to every arrow.
@@ -79,5 +67,5 @@ export function BallAxes(matrix: Matrix, arrows: Columns): Columns
         return ToColumns(matrix);
 
     const across = Scale(0.01, Unit(Cross(images[(lost + 1) % 3]!, images[(lost + 2) % 3]!)));
-    return ToColumns(FromImages(arrows, images.map((image, i) => (i === lost ? across : image)) as unknown as Columns));
+    return ToColumns(FromImages(arrows, ToTriple(images.map((image, i) => (i === lost ? across : image)))));
 }

@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Thirteen lessons in full
+### Part E — Fourteen lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -312,6 +312,25 @@ images. They are three edges of a box, and its sides are square to each other on
 
 The learner turns u and v in steps of 2.5°. In each prediction, the turn that fits is 22.5°, 45° or 67.5°, so the slider reaches it. The
 hypothesis is the choice itself: with "every" in place of "some", nobody chooses.
+
+**M9 Conditioning:** the arrow p and its image b. A small ball around b holds every error e of one size. The way back turns it into a
+stretched ball around p, which holds the errors d of the solution.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** If a matrix has an inverse, its condition number limits how much a relative error grows when you solve for p." |
+| Predict | "The largest stretch factor of the matrix A is 1.5, and the smallest is 0.25. A stretches p by the largest one: \|b\| = 1.5 · \|p\|. You measure b with an error of 1 % of its length. Then you solve A p = b for p. How large is the error of the solution, as a part of \|p\|?" *1 %, as large as the error of b. At most 6 %. Exactly 6 %. Nobody can give a limit without the direction of the error.* |
+| Verdict | "Wrong. You took a limit for the result. Only the worst direction of the error reaches it. The way back stretches an error by 1 / 0.25 at most. The relative error then grows by 1.5 / 0.25 = 6 at most, to 6 %." *(for "Exactly 6 %")* |
+| Test    | "Change e until the relative error grows as much as it can." The live numbers show both relative errors and their quotient. The error is worst when d lies along the longest axis of the stretched ball. |
+| Break   | "Switch 'A has an inverse' off. Look for the solutions of A q = b." The matrix flattens one direction to zero. A line of arrows q has the same image b, so an error of 0 % leaves any error in the solution. |
+| Prove   | Five lines. The third one names the hypothesis: "The smallest factor is not 0, so you can divide by it. Why: The matrix has an inverse." |
+| Keep    | "The condition number is the largest stretch factor divided by the smallest. When you solve for p, a relative error grows by this factor at most." |
+| Check   | One of three: whether an error of a given size is possible; which of two matrices has the smaller limit; or which direction of the error moves the solution most. |
+
+Here the hypothesis is also necessary: every matrix without an inverse sends a whole line to zero. In the scene, p always has the largest
+factor. Only then can an error reach the limit, and the learner can find it with the sliders. In the checks, a rule that does not
+divide fails often. Of two matrices, the one with the smaller largest factor also has the smaller smallest one, except when a matrix has the
+factor 0. For the direction, neither the shortest image nor the smallest difference of the two lengths gives the answer.
 
 **F1 If … then:** the ball and the box share their centre. The walls of the box are at 1.
 

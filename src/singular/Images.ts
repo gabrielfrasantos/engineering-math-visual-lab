@@ -1,19 +1,11 @@
 import { Pick } from "../lesson/Draw";
 import type { Random } from "../lesson/Random";
-import type { Vector3 } from "../lesson/Scene";
 import { Add, basis, Cross, Scale, Size } from "../shapes/Arrows";
-import { type Columns, Determinant, FromColumns } from "../shapes/Matrix";
-import { DrawFlatArrows, DrawSolidArrows } from "../shapes/Perpendicular";
+import { type Columns, Determinant, FromColumns, ToTriple } from "../shapes/Matrix";
 import { FromPoint, ToPoint } from "../shapes/Place";
 
 // Longer images leave the screen of a phone.
 const longestImage = 2.6;
-
-export function ToTriple(arrows: readonly Vector3[]): Columns
-{
-    const [u, v, w] = arrows as [Vector3, Vector3, Vector3];
-    return [u, v, w];
-}
 
 // The images of the arrows along x and y, in one plane. They are perpendicular after a turn by 22.5° or 45°.
 type Slant = readonly [number, number, number, number];
@@ -40,29 +32,6 @@ export function DrawPlacedSlant(random: Random): Columns
     const place = random.Below(3);
     const signs = Pick(random, [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]);
     return ToTriple(images.map((image) => ToPoint([0, 1, 2].map((i) => signs[i]! * FromPoint(image)[(i + place) % 3]! + 0))));
-}
-
-export function DrawAxisArrows(random: Random): Columns
-{
-    const place = random.Below(3);
-    return ToTriple([0, 1, 2].map((i) => Scale(Pick(random, [-1, 1]), basis[(i + place) % 3]!)));
-}
-
-// Three perpendicular arrows of the length 1.5.
-export function DrawEvenArrows(random: Random): Columns
-{
-    const signs = [1, 2, 3].map(() => Pick(random, [-1, 1]));
-    const place = random.Below(3);
-    const at = (x: number, y: number, z: number) => ToPoint([x * signs[0]!, y * signs[1]!, z * signs[2]!]);
-    const arrows = [at(0.5, 1, 1), at(1, 0.5, -1), at(1, -1, 0.5)];
-    return ToTriple([0, 1, 2].map((i) => arrows[(i + place) % 3]!));
-}
-
-export function DrawPerpendicular(random: Random): Columns
-{
-    const arrows = Pick(random, [DrawAxisArrows, DrawEvenArrows, DrawFlatArrows, DrawSolidArrows])(random);
-    const place = random.Below(3);
-    return ToTriple([0, 1, 2].map((i) => Scale(Pick(random, [0.5, 1, 1, 1.5, 2]), arrows[(i + place) % 3]!)));
 }
 
 // Changes one number of one image.

@@ -3,7 +3,7 @@ import { MakeLessons } from "../../src/catalogue/Catalogue";
 import { recordKey, Session } from "../../src/progress/Session";
 import { AdvanceTo } from "../Helpers";
 
-const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Order matters", "Determinant", "Rank and null space", "Solving equations", "Projection", "Eigenvectors", "Turn, stretch, turn"];
+const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Order matters", "Determinant", "Rank and null space", "Solving equations", "Projection", "Eigenvectors", "Turn, stretch, turn", "Conditioning"];
 const errors: string[] = [];
 
 test.beforeEach(async ({ page }) =>
@@ -65,12 +65,15 @@ for (const title of titles)
         await expect(page.locator("#lessons")).toBeHidden();
     });
 
-test("a product and an image stay on one line", async ({ page }) =>
+test("a product, an image and a part stay on one line", async ({ page }) =>
 {
     await OpenLesson(page, "Theorem to corollary");
     expect(await page.locator("#paragraphs").evaluate((element) => element.textContent)).toContain("(u\u00a0·\u00a0v)²");
     await OpenLesson(page, "Eigenvectors");
     expect(await page.locator("#paragraphs").evaluate((element) => element.textContent)).toContain("A\u00a0u = λ₁ u");
+    await OpenLesson(page, "Conditioning");
+    await GoTo(page, "Test");
+    expect(await page.locator("#paragraphs").evaluate((element) => element.textContent)).toContain("from 7.1\u00a0% to 14.1\u00a0%");
 });
 
 test("the learner breaks the claim and reads the proof", async ({ page }) =>
