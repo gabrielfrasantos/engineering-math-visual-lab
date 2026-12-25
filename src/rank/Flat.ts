@@ -1,5 +1,5 @@
 import { origin, type Vector3 } from "../lesson/Scene";
-import { Add, basis, Dot, SamePoint, Scale, Size, Unit } from "../shapes/Arrows";
+import { basis, SamePoint, Scale, Span } from "../shapes/Arrows";
 import { type Matrix, Multiply, ToColumns, ToRows } from "../shapes/Matrix";
 import { FromPoint, ToPoint } from "../shapes/Place";
 
@@ -33,19 +33,6 @@ export function Apply(matrix: Matrix, folded: boolean, { x, y, z }: Vector3): Ve
 export function Mirrored({ x, y, z }: Vector3): Vector3
 {
     return { x, y: 0 - y, z: 0 - z };
-}
-
-// Perpendicular arrows of length 1 that reach all that the given arrows reach.
-export function Span(arrows: readonly Vector3[]): Vector3[]
-{
-    const found: Vector3[] = [];
-    for (const arrow of arrows)
-    {
-        const rest = found.reduce((left, each) => Add(left, Scale(-Dot(each, arrow), each)), arrow);
-        if (Size(rest) > rounding)
-            found.push(Unit(rest));
-    }
-    return found;
 }
 
 // The arrows that span the image. A fold changes no number of dimensions here: the matrix still gets a solid part of space.

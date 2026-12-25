@@ -136,7 +136,7 @@ A *recipe* is the app's word for a set of weights in a linear combination. F5 in
 | M2 Order matters            | Proposition | Two turns about the same axis give the same result in either order                      | The axis is the same            | Two boxes that end in different positions                      |
 | M3 Determinant              | Theorem     | A map scales the volume of every solid by the same factor, the size of its determinant  | The map is linear               | A stretch that grows with x: two equal cubes, two factors      |
 | M4 Rank and null space      | Theorem     | Dimensions kept plus dimensions lost equals three                                       | The map is linear               | A fold, then a flat map: two arrows share an image, none is lost |
-| M5 Solving equations        | Theorem     | Three planes meet in exactly one point, for every right-hand side                       | The determinant is not zero     | Parallel planes: no common point, or a whole line              |
+| M5 Solving equations        | Theorem     | Three planes meet in exactly one point, for every right-hand side                       | The determinant is not zero     | Three planes in a tube: no common point. Or a whole line       |
 | M6 Projection               | Theorem     | The foot of the perpendicular is the closest point of the plane                         | The error is perpendicular      | A slanted drop that lands farther away                         |
 | M7 Eigenvectors             | Theorem     | A symmetric matrix has three perpendicular directions that it only stretches            | The matrix is symmetric         | A turn: only its axis keeps its direction                      |
 | M8 Turn, stretch, turn      | Theorem     | For every matrix, some three perpendicular arrows stay perpendicular                    | "Some" becomes "every"          | Other perpendicular arrows that do not stay perpendicular      |
@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Nine lessons in full
+### Part E — Ten lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -245,6 +245,22 @@ that go to the origin are orange.
 A fold alone does not break the claim: it keeps 3 dimensions and loses 0. The fold must come before a flat map. Many matrices still reach 3
 after the fold, so the matrix of the broken case is fixed. In the first check, the matrices that keep 3 dimensions differ from a flat one in one
 sign only, so the learner must compute.
+
+**M5 Solving equations:** three planes, one for each equation. The right-hand sides move the planes and do not turn them.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** If the determinant is not zero, three planes meet in exactly one point, for every right-hand side." |
+| Predict | "The equations of three planes have the determinant −2. While all right-hand sides are 0, the planes meet in the origin only. The right-hand sides become 1, −1 and 1. What do the planes share now?" *Exactly one point. No point. A whole line. Nobody can tell from these numbers.* |
+| Verdict | "Wrong. You let a move of the planes end the meeting. A move ends it only if the determinant is 0. The determinant is −2, so every right-hand side gives exactly one point: here (0, 1, 1)." *(for "No point")* |
+| Test    | "Move the common point to (1, 1, 0). Change the right-hand sides only." |
+| Break   | "Switch 'determinant not zero' off. Compare the three planes." The left side of plane 3 is now made from the other two, here their sum. The planes make a tube and share no point. Then: "Now change the right-hand sides until the planes share a line." |
+| Prove   | Six lines. The first one names the hypothesis: "The map of the matrix keeps the volume of a solid above 0, so it keeps all three dimensions. Why: The determinant is not zero." Two lines find a point. Three lines show that it is the only one. |
+| Keep    | "If the determinant is not 0, every right-hand side has exactly one solution. If it is 0, the right-hand side decides between no solution and many." |
+| Check   | One of three: how many points three given planes share; what the determinant and a common point say together; or whether a given point is on all three planes. |
+
+The learner cannot change the left sides: another matrix could make the determinant 0 while the hypothesis is on, or the reverse. In the first
+check, the left side of plane 3 is the sum or the difference of the other two, sometimes with one sign changed.
 
 **F1 If … then:** the ball and the box share their centre. The walls of the box are at 1.
 

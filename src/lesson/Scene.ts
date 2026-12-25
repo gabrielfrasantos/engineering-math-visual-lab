@@ -6,7 +6,7 @@ export interface Vector3
 }
 
 // What a part means. The renderer gives each meaning its colour.
-export type Look = "axisX" | "axisY" | "axisZ" | "input" | "output" | "otherOutput" | "insideOut" | "ball" | "plane" | "lost" | "lostPlane" | "point" | "counterexample";
+export type Look = "axisX" | "axisY" | "axisZ" | "input" | "output" | "otherOutput" | "insideOut" | "ball" | "plane" | "secondPlane" | "thirdPlane" | "lost" | "lostPlane" | "point" | "counterexample";
 
 export interface Sphere
 {

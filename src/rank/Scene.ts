@@ -1,6 +1,6 @@
 import { labelGap, type Look, markerRadius, origin, type Scene, StartScene, type Vector3, type View } from "../lesson/Scene";
-import { Add, Cross, SamePoint, Scale } from "../shapes/Arrows";
-import { AddArrow } from "../shapes/Scene";
+import { Add, SamePoint, Scale } from "../shapes/Arrows";
+import { AddArrow, AddSheet } from "../shapes/Scene";
 import { Apply, ImageSpan, Mirrored, NullSpan, type State } from "./Flat";
 
 export const startView: View = { azimuth: 0.6, elevation: 0.5, distance: 6.4, target: { x: 0.1, y: 0.2, z: 0.1 } };
@@ -9,7 +9,6 @@ export const startView: View = { azimuth: 0.6, elevation: 0.5, distance: 6.4, ta
 const dotsAlong = 5;
 const dotRadius = 0.028;
 const reach = 2.3;
-const halfThickness = 0.004;
 
 export interface SceneState extends State
 {
@@ -21,14 +20,6 @@ function Dots(): Vector3[]
 {
     const place = (index: number) => (index % dotsAlong) / 2 - 1;
     return Array.from({ length: dotsAlong ** 3 }, (_, i) => ({ x: place(i), y: place(Math.floor(i / dotsAlong)), z: place(Math.floor(i / dotsAlong ** 2)) }));
-}
-
-function AddSheet(scene: Scene, u: Vector3, v: Vector3, half: number, look: Look): void
-{
-    const normal = Cross(u, v);
-    const corners = Array.from({ length: 8 }, (_, i) =>
-        Add(Add(Scale(i & 1 ? half : -half, u), Scale(i & 2 ? half : -half, v)), Scale(i & 4 ? halfThickness : -halfThickness, normal)));
-    scene.blocks.push({ corners, look, filled: true });
 }
 
 interface Style
@@ -63,7 +54,7 @@ function AddSpan(scene: Scene, [u, v, w]: readonly Vector3[], style: Style): Vec
     }
 
     const half = 0.8 * style.reach;
-    AddSheet(scene, u, v, half, style.sheet);
+    AddSheet(scene, origin, Scale(half, u), Scale(half, v), style.sheet);
     return LabelPlace([[half, half], [half, -half], [-half, half], [-half, -half]].map(([s, t]) => Add(Scale(s!, u), Scale(t!, v))), style.labelOnTop);
 }
 

@@ -15,7 +15,7 @@ describe("the catalogue", () =>
 {
     it("keeps the recommended order and the names that saved progress uses", () =>
     {
-        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "corollary", "proofs", "linear", "order", "determinant", "rank"]);
+        expect(names.map(([id]) => id)).toEqual(["implication", "quantifier", "axioms", "corollary", "proofs", "linear", "order", "determinant", "rank", "equations"]);
         expect(new Set(MakeLessons(5).map((lesson) => lesson.text.track + lesson.text.place)).size).toBe(names.length);
     });
 });
@@ -184,7 +184,8 @@ describe.each(names)("the lesson %s", (_, index) =>
     // The words of a question without its numbers. A learner who remembers them must still not know the answer.
     it("lets the numbers decide the right answer of each check", () =>
     {
-        const Words = (text: string) => text.replace(/−?\d+(\.\d+)?/g, "#");
+        // The equation of a plane is a list of numbers too: x − y = 2 has the factors 1, −1 and 0.
+        const Words = (text: string) => text.replace(/(Plane \d is )[^.]+/g, "$1#").replace(/−?\d+(\.\d+)?/g, "#");
         const rightAnswers = new Map<string, string[]>();
         for (const seed of Seeds(900))
         {

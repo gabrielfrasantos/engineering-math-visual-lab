@@ -45,3 +45,16 @@ export function TripleProduct(a: Vector3, b: Vector3, c: Vector3): number
 {
     return a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) + a.z * (b.x * c.y - b.y * c.x);
 }
+
+// Perpendicular arrows of length 1 that reach all that the given arrows reach.
+export function Span(arrows: readonly Vector3[]): Vector3[]
+{
+    const found: Vector3[] = [];
+    for (const arrow of arrows)
+    {
+        const rest = found.reduce((left, each) => Add(left, Scale(-Dot(each, arrow), each)), arrow);
+        if (Size(rest) > rounding)
+            found.push(Unit(rest));
+    }
+    return found;
+}

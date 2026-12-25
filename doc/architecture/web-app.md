@@ -40,6 +40,7 @@ graph TD
     Catalogue --> Order[src/order]
     Catalogue --> Determinant[src/determinant]
     Catalogue --> Rank[src/rank]
+    Catalogue --> Equations[src/equations]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
     Axioms --> Shapes
@@ -49,6 +50,7 @@ graph TD
     Order --> Shapes
     Determinant --> Shapes
     Rank --> Shapes
+    Equations --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
 ```
 
