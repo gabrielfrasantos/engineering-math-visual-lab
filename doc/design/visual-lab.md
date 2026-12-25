@@ -174,7 +174,7 @@ library gives the embedded code.
 | Real eigenvectors of any other matrix        | [Durand-Kerner](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/DurandKerner.md) for the values, then the null space from the singular value decomposition                 |
 | Conditioning                                 | [Condition number](https://github.com/embedded-pro/numerical-toolbox-cpp/blob/main/doc/solvers/ConditionNumber.md)                                                                                     |
 
-### Part E — Eleven lessons in full
+### Part E — Twelve lessons in full
 
 These examples fix the tone and the level of detail.
 
@@ -277,6 +277,24 @@ lands. The arrow p − q is the error. A ball around p goes through q: every poi
 | Check   | One of three: whether a given q is the closest point; what three measured distances say about the error; or how many points of the plane have a given distance from p. |
 
 Here the hypothesis is also necessary: a drop that is not perpendicular never lands at the closest point. The lesson says so in the break step.
+
+**M7 Eigenvectors:** a ball of radius 1 and an arrow p. The matrix A stretches the ball. A p is the image of p, and a thin
+line shows the line of p. The line turns thick and blue when A only stretches p.
+
+| Step    | Text on the screen |
+|---------|--------------------|
+| Claim   | "**Theorem.** If a matrix is symmetric, it has three perpendicular directions that it only stretches." |
+| Predict | "The matrix A has the rows (1.5, 0.5, 0), (0.5, 1.5, 0) and (0, 0, 0.5). It is symmetric. It sends (1, 0, 0) to (1.5, 0.5, 0), so this arrow leaves its line. How many perpendicular directions does A only stretch?" *None. One, its axis. Three. Nobody can tell without a test of every direction.* |
+| Verdict | "Wrong. You took the matrix for a quarter turn. That turn keeps one line only, but this matrix is no turn. A is symmetric, so it only stretches three perpendicular directions. Here the factors are 2, 1 and 0.5." *(for "One, its axis")* |
+| Test    | "Move p until A p lies on the line of p. Find all three directions." The scene names no direction. The text gives the angle between p and A p. |
+| Break   | "Switch 'symmetric' off. Look at the lines that the matrix keeps." Three lines become one, the axis of a quarter turn. "Look for a second line that the turn keeps." |
+| Prove   | Six lines. The first one names the hypothesis: "(A a) · b = a · (A b) for all arrows a and b. Why: The matrix is symmetric." |
+| Keep    | "A symmetric matrix has three perpendicular directions that it only stretches. Arrows along them are eigenvectors, and the factors are the eigenvalues." |
+| Check   | One of three: what a given matrix does to a given arrow; whether a given matrix has three such directions; or whether a matrix with two or three given directions is symmetric. |
+
+Here the hypothesis is also necessary: a matrix with three such directions is always symmetric. The lesson says so in the break step. The turn
+is a quarter turn, because a half turn is symmetric. "Only stretches" includes a factor below 1 and a negative factor. In a prediction, the
+three factors have different sizes. Otherwise the stretched ball does not show the three directions.
 
 **F1 If … then:** the ball and the box share their centre. The walls of the box are at 1.
 

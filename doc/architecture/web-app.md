@@ -42,6 +42,7 @@ graph TD
     Catalogue --> Rank[src/rank]
     Catalogue --> Equations[src/equations]
     Catalogue --> Projection[src/projection]
+    Catalogue --> Eigenvectors[src/eigenvectors]
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes
     Axioms --> Shapes
@@ -53,6 +54,7 @@ graph TD
     Rank --> Shapes
     Equations --> Shapes
     Projection --> Shapes
+    Eigenvectors --> Shapes
     Shapes --> Lesson[src/lesson: contract, step machine, scene description]
 ```
 

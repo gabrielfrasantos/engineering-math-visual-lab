@@ -13,6 +13,8 @@ export interface Sphere
     centre: Vector3;
     radius: number;
     look: Look;
+    // A map stretches the sphere: the images of the arrows of length 1 along x, y and z.
+    axes?: readonly [Vector3, Vector3, Vector3];
 }
 
 export interface Link

@@ -3,7 +3,7 @@ import { MakeLessons } from "../../src/catalogue/Catalogue";
 import { recordKey, Session } from "../../src/progress/Session";
 import { AdvanceTo } from "../Helpers";
 
-const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Order matters", "Determinant", "Rank and null space", "Solving equations", "Projection"];
+const titles = ["If … then", "Every and some", "Axioms and definitions", "Theorem to corollary", "Three ways to prove", "A matrix moves space", "Order matters", "Determinant", "Rank and null space", "Solving equations", "Projection", "Eigenvectors"];
 const errors: string[] = [];
 
 test.beforeEach(async ({ page }) =>
@@ -347,6 +347,33 @@ test("the scene moves to the new numbers and ends there", async ({ page }) =>
     expect(corners).toBe(0);
     await expect(page.locator("#hint")).toContainText("Drag to turn.");
     await expect(page.locator("#numbers")).toContainText("Determinant: 1");
+});
+
+// Two places beside the origin, in units on the screen: the first is only on the round ball, the second only on the stretched one.
+async function DrawnPlaces(page: Page): Promise<boolean[]>
+{
+    const middle = async (name: string) =>
+    {
+        const box = (await page.locator("#labels span", { hasText: new RegExp(`^${name}$`) }).boundingBox())!;
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const [x, z, y] = [await middle("x"), await middle("z"), await middle("y")];
+    const unit = (y.x - x.x) / 4.6;
+    const pixel = async (right: number, down: number) =>
+        (await page.screenshot({ clip: { x: Math.round(z.x + right * unit), y: Math.round(z.y + (2.7 + down) * unit), width: 1, height: 1 } })).toString("base64");
+    const empty = await pixel(1.5, -1.5);
+    return [await pixel(0.45, -0.7) !== empty, await pixel(0.95, 0.85) !== empty];
+}
+
+test("a matrix stretches the ball", async ({ page }) =>
+{
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await OpenLesson(page, "Eigenvectors");
+    await expect(page.locator("#labels")).toContainText("ball");
+    await expect.poll(() => DrawnPlaces(page)).toEqual([true, false]);
+    await GoTo(page, "Test");
+    await expect(page.locator("#labels")).toContainText("A p");
+    await expect.poll(() => DrawnPlaces(page)).toEqual([false, true]);
 });
 
 test("the lab fits the narrowest phone", async ({ page }) =>

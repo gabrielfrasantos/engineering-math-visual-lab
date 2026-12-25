@@ -160,7 +160,9 @@ export class Stage
             return;
 
         this.Clear();
-        this.AddSpheres(this.scene.spheres);
+        const [stretched, round] = [this.scene.spheres.filter(({ axes }) => axes), this.scene.spheres.filter(({ axes }) => !axes)];
+        this.AddSpheres(round);
+        stretched.forEach((sphere) => this.AddStretched(sphere));
         this.scene.links.forEach((link) => this.AddTube(link));
         this.scene.arrows.forEach((arrow) => this.AddArrow(arrow));
         this.scene.blocks.forEach((block) => this.AddBlock(block));
@@ -227,6 +229,16 @@ export class Stage
             group.forEach(({ centre, radius }, i) => mesh.setMatrixAt(i, place.makeScale(radius, radius, radius).setPosition(centre.x, centre.y, centre.z)));
             this.parts.add(mesh);
         }
+    }
+
+    // Its own mesh: the light on shared meshes is right only while the axes stay perpendicular.
+    private AddStretched({ centre, radius, look, axes }: Sphere): void
+    {
+        const [x, y, z] = axes!.map((axis) => ToThree(axis).multiplyScalar(radius)) as [Three.Vector3, Three.Vector3, Three.Vector3];
+        const mesh = new Three.Mesh(this.ball, this.Surface(look));
+        mesh.matrixAutoUpdate = false;
+        mesh.matrix.makeBasis(x, y, z).setPosition(ToThree(centre));
+        this.parts.add(mesh);
     }
 
     private AddTube({ from, to, radius, look }: Link, geometry: Three.BufferGeometry = this.tube): void

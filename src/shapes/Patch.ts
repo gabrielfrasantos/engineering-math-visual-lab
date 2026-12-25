@@ -33,11 +33,16 @@ function OnScreen(point: Vector3, { azimuth, elevation }: View): Vector3
     return Add(point, Scale(-Dot(point, towards), towards));
 }
 
-// Just outside the corner that is farthest from the places in use.
+// The place that is farthest from the places in use.
+export function MostRoom(places: readonly Vector3[], used: readonly Vector3[], view: View): Vector3
+{
+    const room = (place: Vector3) => Math.min(...used.map((each) => Size(OnScreen(Add(place, Scale(-1, each)), view))));
+    return places.reduce((best, place) => (room(place) > room(best) + rounding ? place : best));
+}
+
+// Just outside a corner.
 export function PlaceForName({ centre, u, v }: Patch, used: readonly Vector3[], view: View): Vector3
 {
     const beyond = (side: Vector3) => Add(side, Scale(labelGap, Unit(side)));
-    const corners = ([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map((signs) => Add(centre, Combine(signs, beyond(u), beyond(v))));
-    const room = (corner: Vector3) => Math.min(...used.map((each) => Size(OnScreen(Add(corner, Scale(-1, each)), view))));
-    return corners.reduce((best, corner) => (room(corner) > room(best) + rounding ? corner : best));
+    return MostRoom(([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map((signs) => Add(centre, Combine(signs, beyond(u), beyond(v)))), used, view);
 }
