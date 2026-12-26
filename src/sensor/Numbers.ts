@@ -99,11 +99,15 @@ function DrawHidden(random: Random, sensor: Sensor, read: Vector3): Vector3
     }));
 }
 
+function TakeFrom(random: Random, left: number[]): number
+{
+    return left.splice(random.Below(left.length), 1)[0]!;
+}
+
 function DrawErrors(random: Random): Three
 {
     const left = [1, 2, 3, 4, 5, 6];
-    const take = () => left.splice(random.Below(left.length), 1)[0]!;
-    return [take(), take(), take()];
+    return [TakeFrom(random, left), TakeFrom(random, left), TakeFrom(random, left)];
 }
 
 function ToSet(condition: number, smallest: number): Three
@@ -115,21 +119,18 @@ function ToSet(condition: number, smallest: number): Three
 
 const limits = [3, 4, 5, 6, 7, 8];
 
-// The set with the smallest limit, one with smaller factors, and one with a larger smallest factor.
-const choices: Three[][] = limits.flatMap((best) => limits.flatMap((weak) => limits.flatMap((strong) =>
-    [0.4, 0.5].flatMap((smallest) => [0.1, 0.2, 0.3].flatMap((weakest) => [0.6, 0.8].flatMap((strongest): Three[][] =>
-    {
-        const sets = [ToSet(best, smallest), ToSet(weak, weakest), ToSet(strong, strongest)] as const;
-        const isTrap = best < weak && best < strong && weak !== strong && sets[1].every((factor, i) => factor < sets[0][i]!);
-        return isTrap ? [[...sets]] : [];
-    }))))));
+const smallestFactors = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8];
 
+// The right set has the smallest, the middle or the largest smallest factor, each equally often. So no rule without a division finds it.
 function DrawSets(random: Random): Three[]
 {
-    const [best, weak, strong] = PickFrom(random, choices) as [Three, Three, Three];
-    const place = random.Below(3);
-    const others = random.Below(2) === 0 ? [weak, strong] : [strong, weak];
-    return others.toSpliced(place, 0, best);
+    const conditions = [...limits];
+    const [best, ...others] = [0, 1, 2].map(() => TakeFrom(random, conditions)).sort((a, b) => a - b) as [number, number, number];
+    const factors = [...smallestFactors];
+    const smallest = [0, 1, 2].map(() => TakeFrom(random, factors)).sort((a, b) => a - b);
+    const right = ToSet(best, TakeFrom(random, smallest));
+    const wrong = others.map((condition) => ToSet(condition, TakeFrom(random, smallest)));
+    return wrong.toSpliced(random.Below(3), 0, right);
 }
 
 export function DrawAll(seed: number): Numbers

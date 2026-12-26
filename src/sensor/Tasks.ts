@@ -127,7 +127,7 @@ function JudgeArrow(numbers: Numbers, values: readonly number[]): Judgement
 function MakeArrow(numbers: Numbers): SetTask
 {
     const matrix = BothMatrix(numbers);
-    const prompt = `The mounted sensor reads ${InWords(Multiply(matrix, numbers.hidden))}. Set the true arrow. Use A as the maker gives it, with the rows ${RowsInWords(matrix)}.`;
+    const prompt = `The mounted sensor reads ${InWords(Multiply(matrix, numbers.hidden))}. Set the true arrow. Use A from step 2, with the rows ${RowsInWords(matrix)}.`;
     return { way: "set", lesson: "equations", title: "Recover the true arrow", prompt, group: ArrowGroup("True arrow"), start: [0, 0, 0], judge: (values) => JudgeArrow(numbers, values) };
 }
 
@@ -205,8 +205,8 @@ function MakeLimit(seed: number, { sets }: Numbers): PickTask
 {
     const best = BestSet(sets);
     const reason = (factors: Three) => (factors[2] < sets[best]![2]
-        ? "This set has the smallest factors. A small factor makes the error of the solution large."
-        : "This set has the largest smallest factor. That is not enough: its largest factor counts too.");
+        ? `Small factors alone decide nothing. The smallest factor of this set is too small for its largest one.`
+        : `Its smallest factor is larger than the one of set ${best + 1}, but its largest factor counts too.`);
     const conditions = InTurn(sets.map((factors) => `${FormatNumber(factors[0])} / ${FormatNumber(factors[2])} = ${FormatNumber(ConditionOf(factors))}`));
     return MakeOrderedPick(seed, "conditioning", "Limit the error", "You measure A again with one of three pose sets. Each set has its own matrix, with these stretch factors. Which set gives the smallest limit on the growth of a relative error?",
         sets.map((factors, i) => ({ text: SetInWords(factors, i), misconception: i === best ? "" : reason(factors) })),

@@ -399,24 +399,37 @@ test("the learner does the final problem of Matrices", async ({ page }) =>
 test("each question of the final problem of Matrices starts with its own view", async ({ page }) =>
 {
     await OpenFinalProblem(page, "Recover the true arrow", "Matrices");
-    const place = (name: string) => page.locator("#labels span", { hasText: new RegExp(`^${name}$`) }).evaluate((label) => (label as HTMLElement).style.translate);
+    const place = () => page.locator("#labels span", { hasText: /^z$/ }).evaluate((label) => (label as HTMLElement).style.translate);
+    const turn = async () =>
+    {
+        const before = await place();
+        await page.locator("#scene canvas").press("ArrowUp");
+        await expect.poll(place).not.toBe(before);
+        return place();
+    };
+    const expectStartView = async () =>
+    {
+        const now = await place();
+        await page.click("#resetView");
+        await page.waitForTimeout(100);
+        expect(await place()).toBe(now);
+    };
     await page.locator("#value0").fill("1");
-    const start = await place("z");
-    await page.locator("#scene canvas").press("ArrowUp");
-    await expect.poll(() => place("z")).not.toBe(start);
-    const turned = await place("z");
+    const turned = await turn();
     // The verdict keeps the view of the learner.
     await page.click("#primary");
     await expect(page.locator("#paragraphs .verdict")).toBeVisible();
-    expect(await place("z")).toBe(turned);
+    expect(await place()).toBe(turned);
     await page.click("#primary");
     await expect(page.locator("#step")).toContainText("Step 2 of 9");
-    await expect.poll(() => place("z")).not.toBe(turned);
-    const second = await place("z");
-    await page.locator("#scene canvas").press("ArrowUp");
-    await expect.poll(() => place("z")).not.toBe(second);
-    await page.click("#resetView");
-    await expect.poll(() => place("z")).toBe(second);
+    await expectStartView();
+    for (const [step, answer] of [[3, "A = S R"], [4, "Twice the volume, and space is mirrored"]] as const)
+    {
+        await turn();
+        await PickAndGoOn(page, answer);
+        await expect(page.locator("#step")).toContainText(`Step ${step} of 9`);
+        await expectStartView();
+    }
 });
 
 test("a review during the final problem leads back to it", async ({ page }) =>

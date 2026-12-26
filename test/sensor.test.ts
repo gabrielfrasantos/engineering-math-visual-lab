@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { MakeLessons } from "../src/catalogue/Catalogue";
+import type { Scene } from "../src/lesson/Scene";
 import type { Problem } from "../src/problem/Problem";
 import { Paragraphs } from "../src/progress/ProblemWords";
 import { SensorProblem } from "../src/sensor/SensorProblem";
@@ -128,6 +129,10 @@ describe("the final problem of Matrices", () =>
         expect(RightTo(problem)).toEqual(reading);
         expect(reading).not.toEqual(arrow);
         expect(problem.Judge(arrow).verdict).toContain("This is the true arrow");
+        const flipped = [reading[0]!, reading[1]!, -reading[2]!];
+        if (String(flipped) !== String(arrow))
+            expect(problem.Judge(flipped).verdict).toContain("The third number has the wrong sign");
+        expect(problem.Judge([0, 0, 0]).verdict).toContain("Use the recipe");
     }));
 
     it("turns first and reads second", () => ForRounds(() =>
@@ -158,6 +163,7 @@ describe("the final problem of Matrices", () =>
         const [a, b, c, d, e] = [.../is \((.*) · (.*) − (.*) · (.*)\) · (\S*) =/.exec(Text())!].slice(1).map((word) => ToNumber(word.replace(/[()]/g, "")));
         expect((a! * b! - c! * d!) * e!).toBe(volume);
         expect(Text().includes("shows the axis: z")).toBe(volume < 0);
+        expect(problem.BuildScene().spheres.map((sphere) => sphere.look)).toEqual([volume < 0 ? "insideOut" : "ball"]);
     }));
 
     it("accepts the only pose set that reaches three dimensions", () =>
@@ -218,6 +224,8 @@ describe("the final problem of Matrices", () =>
             expect(problem.Judge(wrong).verdict).toContain(`add to ${String(Squares(wrong))}`);
         for (const [b, c] of [[readings[0]!, readings[2]!], [readings[0]!, readings[1]! - readings[0]!], [readings[1]! - readings[2]!, readings[2]!]])
             expect(problem.Judge([b!, c!]).verdict).toContain("meets two readings and misses the other one by 0.75");
+        for (const [b, c] of [[1, 0], [best[0]! + 0.25, best[1]!]])
+            expect(problem.Judge([b!, c!]).verdict).toContain("are not perpendicular to the plane of all fits");
         problem.Commit([1, 0]);
         problem.Next();
         GoTo(7);
@@ -267,27 +275,42 @@ describe("the final problem of Matrices", () =>
         expect(Text().includes("one factor is negative")).toBe(Volume(rows) < 0);
     }));
 
-    it("takes the set with the smallest condition number, which has neither trap", () =>
+    it("takes the set with the smallest condition number, and no rule without a division finds it", () =>
     {
-        const places = new Set<number>();
-        ForRounds(() =>
+        const rounds = 300;
+        const rules = new Map<string, number>();
+        const Count = (rule: string, holds: boolean) => rules.set(rule, (rules.get(rule) ?? 0) + Number(holds));
+        for (const round of Seeds(rounds))
         {
-            GoTo(8);
-            const sets = AnswerText().map((text) => text.split(": ")[1]!.match(/[\d.]*\d/g)!.map(Number));
+            if (round > 0)
+                problem.Repeat(round);
+            // Quicker than the right answers: no search.
+            while (problem.Place() < 8)
+            {
+                problem.Commit(WrongTo(problem));
+                problem.Next();
+            }
+            const texts = AnswerText();
+            const sets = texts.map((text) => text.split(": ")[1]!.match(/[\d.]*\d/g)!.map(Number));
             const conditions = sets.map((set) => set[0]! / set[2]!);
             const best = RightTo(problem)[0]!;
-            const others = [0, 1, 2].filter((i) => i !== best);
-            AnswerText().forEach((text, i) => expect(text.startsWith(`Set ${i + 1}:`)).toBe(true));
+            texts.forEach((text, i) => expect(text.startsWith(`Set ${i + 1}:`)).toBe(true));
             sets.forEach((set) => expect(set[0]! > set[1]! && set[1]! > set[2]!, String(set)).toBe(true));
-            others.forEach((i) => expect(conditions[i]).toBeGreaterThan(conditions[best]! + 0.5));
-            // One set has smaller factors in every place, and one has a larger smallest factor.
-            expect(others.filter((i) => sets[i]!.every((factor, j) => sets.every((set, k) => k === i || factor < set[j]!)))).toHaveLength(1);
-            expect(others.filter((i) => sets[i]![2]! > sets[best]![2]!)).toHaveLength(1);
-            for (const i of others)
-                expect(problem.Judge([i]).verdict).toContain(sets[i]![2]! < sets[best]![2]! ? "has the smallest factors" : "has the largest smallest factor");
-            places.add(best);
-        });
-        expect(places.size).toBe(3);
+            for (const i of [0, 1, 2].filter((each) => each !== best))
+            {
+                expect(conditions[i]).toBeGreaterThan(conditions[best]! + 0.5);
+                expect(problem.Judge([i]).verdict).toContain(sets[i]![2]! < sets[best]![2]! ? "Small factors alone decide nothing" : `larger than the one of set ${best + 1}`);
+            }
+            for (const [name, factor] of [["largest", 0], ["smallest", 2]] as const)
+            {
+                const sorted = sets.map((set) => set[factor]!).sort((one, other) => one - other);
+                [0, 1, 2].forEach((rank) => Count(`${name} factor, rank ${rank}`, sorted[rank] === sets[best]![factor]));
+            }
+            Count(`place ${best}`, true);
+        }
+        for (const [rule, count] of rules)
+            expect(count / rounds, rule).toBeLessThan(0.65);
+        expect(rules.size).toBe(9);
     });
 
     it("uses the numbers of the design in the first round", () =>
@@ -306,24 +329,39 @@ describe("the final problem of Matrices", () =>
         for (const seed of Seeds(200))
         {
             problem.Repeat(seed);
-            seen.add(Numbers());
+            const third = ArrowsIn(Numbers())[2]![2]!;
+            GoTo(1);
+            seen.add(`${third} ${/from . to ./.exec(Prompt())![0]}`);
         }
-        expect(seen.size).toBe(8);
+        expect([...seen].sort()).toEqual(["-1 from x to y", "-1 from y to x", "1 from x to y", "1 from y to x"]);
     });
 
-    it("hides the result of each question", () =>
+    it("shows in each question only what the learner knows", () =>
     {
-        const result = /reading$|R e₁|^q|its reading|correction|Set/;
-        for (const place of Seeds(steps))
+        const known = [
+            ["S e₁", "S e₂", "S e₃", "true arrow", "your reading"], ["S e₁", "S e₂", "S e₃"], ["A e₁", "A e₂", "A e₃"], ["A e₁", "A e₂", "A e₃"], ["reading", "your arrow"],
+            ["all fits", "p", "r"], ["(1, 1, 0)", "(1, −1, 0)", "(0, 0, 1)", "(1, 0, 0)"], ["u", "v", "w", "A u", "A v", "A w"], ["A e₁", "A e₂", "A e₃"]
+        ];
+        for (const [place, names] of known.entries())
         {
             GoTo(place);
-            const [scene, numbers] = [problem.BuildScene(), Numbers()];
-            const names = scene.labels.map((label) => label.text).filter((text) => !/^(your|reading$)/.test(text));
-            expect(names.some((text) => result.test(text)), String(place)).toBe(false);
-            expect(numbers).not.toMatch(/det|True|^q/m);
+            const scene = problem.BuildScene();
+            expect(scene.labels.map((label) => label.text).slice(3), String(place)).toEqual(names);
+            expect(problem.ReadOuts().filter((readOut) => readOut.strong).map((readOut) => readOut.text)).toEqual(place === 5 ? ["r (1, 1, 0)"] : []);
             problem.Commit(RightTo(problem));
             expect(problem.BuildScene()).not.toEqual(scene);
         }
+    });
+
+    it("draws the same plane of all fits for each closest fit", () =>
+    {
+        const sheets = new Set(Seeds(40).map((seed) =>
+        {
+            problem.Repeat(seed);
+            GoTo(5);
+            return JSON.stringify(problem.BuildScene().blocks);
+        }));
+        expect(sheets.size).toBe(1);
     });
 
     it("does not show the reading before the learner set it", () =>
@@ -335,6 +373,14 @@ describe("the final problem of Matrices", () =>
         expect(problem.BuildScene().labels.find((label) => label.text === "your reading")!.at.x).toBe(2);
         problem.Commit(problem.Draft());
         expect(labels()).toEqual(expect.arrayContaining(["reading", "your reading"]));
+    });
+
+    it("gives one name to the true arrow and an equal reading", () =>
+    {
+        const names = () => problem.BuildScene().labels.map((label) => label.text).filter((text) => /true|your/.test(text));
+        expect(names()).toEqual(["true arrow", "your reading"]);
+        [2, 1, 1].forEach((value, i) => problem.SetValue(i, value));
+        expect(names()).toEqual(["true arrow = your reading"]);
     });
 
     it("goes on from the right result after a wrong answer", () =>
@@ -440,6 +486,39 @@ describe("the start view of a step", () =>
             problem.Commit(place % 2 === 0 ? WrongTo(problem) : RightTo(problem));
             expect(problem.StartView()).toEqual(view);
         }
+    });
+
+    it("belongs to the numbers and the step on the screen", () =>
+    {
+        for (const seed of Seeds(12))
+        {
+            problem.Repeat(seed);
+            for (const place of [0, 4])
+            {
+                GoTo(place);
+                const again = new SensorProblem();
+                again.Resume(problem.Mark());
+                expect(problem.StartView()).toEqual(again.StartView());
+            }
+            GoTo(steps);
+            problem.StartOver();
+            problem.StartView();
+        }
+    });
+
+    it("counts names that hide each other and arrows that point at the learner", () =>
+    {
+        const view = { azimuth: 0, elevation: 0, distance: 10, target: { x: 0, y: 0, z: 0 } };
+        const Labels = (...labels: Scene["labels"]): Scene => ({ spheres: [], links: [], arrows: [], blocks: [], labels });
+        const at = (y: number, z: number) => ({ x: 0, y, z });
+        expect(Clutter(Labels({ text: "a", at: at(0, 0) }, { text: "b", at: { x: 5, y: 0, z: 0 } }), view)).toBe(1);
+        expect(Clutter(Labels({ text: "a", at: at(0, 0) }, { text: "b", at: at(0, 1) }), view)).toBe(0);
+        expect(Clutter(Labels({ text: "a", at: at(0, 0) }, { text: "b", at: at(1, 0) }), view)).toBe(0);
+        // A name beside its mark stands above it, so it leaves the line of the other name.
+        expect(Clutter(Labels({ text: "a", at: at(0, 0) }, { text: "b", at: at(0, 0), beside: true }), view)).toBe(0);
+        const Arrow = (to: Scene["arrows"][0]["to"]): Scene => ({ ...Labels(), arrows: [{ from: at(0, 0), to, radius: 0.1, look: "input" }] });
+        expect(Clutter(Arrow({ x: 1, y: 0, z: 0 }), view)).toBe(1);
+        expect(Clutter(Arrow(at(1, 0)), view)).toBe(0);
     });
 
     it("shows the planes open", () =>

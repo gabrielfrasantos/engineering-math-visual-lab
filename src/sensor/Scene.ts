@@ -5,7 +5,7 @@ import { PatchAround, PlaceForName } from "../shapes/Patch";
 import { FromPoint, InWords } from "../shapes/Place";
 import { AddArrow, AddPath, AddSheet } from "../shapes/Scene";
 import { squareNames } from "./Facts";
-import { fitArrows } from "./Fit";
+import { type Fit, fitArrows, FittedReadings } from "./Fit";
 import type { Three } from "./Numbers";
 
 const thin = 0.02;
@@ -149,12 +149,15 @@ export const fitView: View = { azimuth: 0.75 * Math.PI, elevation: 0.45, distanc
 // Shows the plane of each pose set open.
 export const posesView: View = { azimuth: 0.6, elevation: 0.45, distance: 7.6, target: origin };
 
+// The closest fits of all rounds. A plane that fits only this one would hint at it.
+const farthestFits: Fit[] = [[0, -1.25], [0, 1.25]];
+
 // Every point holds three numbers, one for each pose.
 export function FitScene(readings: Vector3, fit: Vector3, closest: Vector3, answered: boolean, view: View): Scene
 {
     const scene = StartScene();
     const [u, v] = Span(fitArrows) as [Vector3, Vector3];
-    const patch = PatchAround(origin, u, v, [closest, fit]);
+    const patch = PatchAround(origin, u, v, [...farthestFits.map(FittedReadings), fit]);
     AddSheet(scene, patch, "plane");
     AddName(scene, "all fits", PlaceForName(patch, [readings, closest, fit], view));
     // The names stand on the outer sides, so that no name hides the short line between the points.

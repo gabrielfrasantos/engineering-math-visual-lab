@@ -8,7 +8,6 @@ export const poses: readonly [Vector3, Vector3, Vector3] = [{ x: 0, y: 1, z: 0 }
 // A point holds one number for each pose. The fit (b, c) gives the numbers b, b + c and c.
 export const fitArrows: readonly [Vector3, Vector3] = [{ x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 1 }];
 
-// b and c.
 export type Fit = readonly [number, number];
 
 // The noise is perpendicular to the plane of all fits, so it leaves the closest fit as it is.

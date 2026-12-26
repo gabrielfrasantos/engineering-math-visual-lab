@@ -99,7 +99,8 @@ export class LessonPage
     // Another page of the same browser can have saved new progress.
     Follow(): void
     {
-        const view = JSON.stringify(this.problem?.StartView());
+        const Screen = () => JSON.stringify([this.problem?.Place(), this.problem?.StartView()]);
+        const before = Screen();
         const changed = this.session.Follow();
         this.ShowDue();
         if (!changed)
@@ -108,7 +109,7 @@ export class LessonPage
         if (this.problem !== undefined && this.session.Missing(this.problem).length > 0)
             this.Open(this.lesson);
         // The other page went on in the final problem, and the start view depends on the step and its numbers.
-        else if (this.problem !== undefined && view !== JSON.stringify(this.problem.StartView()))
+        else if (this.problem !== undefined && before !== Screen())
             this.Show(this.problem);
         else if (this.round === undefined)
             this.ShowStep();
@@ -175,16 +176,6 @@ export class LessonPage
             this.AdvanceLesson(this.lesson);
     }
 
-    // Returns true when the camera must go to the start view of the next question.
-    private GoOn(problem: Problem): boolean
-    {
-        const before = JSON.stringify(problem.StartView());
-        if (problem.Next())
-            return JSON.stringify(problem.StartView()) !== before;
-        problem.Repeat(this.seed());
-        return true;
-    }
-
     private AdvanceProblem(problem: Problem): void
     {
         if (problem.Screen() === "question")
@@ -194,8 +185,13 @@ export class LessonPage
             this.session.NoteStep(problem);
             AskToKeep();
         }
-        else if (this.GoOn(problem))
+        else
+        {
+            if (!problem.Next())
+                problem.Repeat(this.seed());
+            // Each question starts with its own view.
             return this.Show(problem);
+        }
         this.ShowStep();
         this.EndStep();
     }
