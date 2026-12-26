@@ -16,7 +16,7 @@ break its hypothesis, read the proof and answer one new question.
 | Saved progress in the browser, with export, import and erase | Works |
 | Reviews: each claim comes back with new numbers, after 7 and 21 days, or from 1 day on after a wrong answer | Work |
 | Final problem of Foundations: *Repair a false claim* | Works |
-| Final problem of Matrices | Not started |
+| Final problem of Matrices: *Recover the true arrow* | Works |
 | Public address | [math.gfdossantos.com](https://math.gfdossantos.com) |
 
 The [design document](doc/design/visual-lab.md) describes the complete app.

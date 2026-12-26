@@ -4,7 +4,7 @@ import { type Answer, type PosedQuestion, RightAnswer, Shuffle } from "../lesson
 import { Opposite, Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
 import { basis, Cross, Dot, Scale, Size } from "../shapes/Arrows";
-import { type Columns, Determinant, type Matrix, Multiply, ToRows } from "../shapes/Matrix";
+import { type Columns, Determinant, type Matrix, Multiply, RowsInWords, ToRows } from "../shapes/Matrix";
 import { DrawFlatArrows, DrawSolidArrows } from "../shapes/Perpendicular";
 import { DotInWords, FromPoint, InWords } from "../shapes/Place";
 import { type Direction, FactorOf, FromDirections, FromState, IsSymmetric, type State, type ThreeDirections } from "./Stretch";
@@ -26,12 +26,6 @@ function ToDirections(arrows: Columns, factors: readonly [number, number, number
 function ToPosed(state: State, seed: number, prompt: string, answers: Answer[], fact: string): PosedQuestion
 {
     return { values: FromState(state), question: { seed, prompt, answers, right: RightAnswer(answers), fact }, breaks: !IsSymmetric(state.matrix) };
-}
-
-function RowsInWords(matrix: Matrix): string
-{
-    const [first, second, third] = ToRows(matrix).map(InWords);
-    return `${first}, ${second} and ${third}`;
 }
 
 const factors = [2, 1.5, 1, 0.5, -0.5, -1] as const;

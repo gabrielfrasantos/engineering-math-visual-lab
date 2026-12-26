@@ -1,6 +1,7 @@
 import type { Lesson } from "../src/lesson/Lesson";
 import type { Step } from "../src/lesson/Runner";
 import type { Problem } from "../src/problem/Problem";
+import type { SetTask } from "../src/problem/Task";
 
 export function AdvanceTo(lesson: Lesson, step: Step): void
 {
@@ -48,7 +49,7 @@ export function Seeds(count: number): number[]
     return Array.from({ length: count }, (_, i) => i);
 }
 
-// The right answer to the open step. A step that sets numbers must read u, v and w: it takes w = u + v.
+// The right answer to the open step. The step of Foundations that sets w takes w = u + v, so that no step falls back to another w.
 export function RightTo(problem: Problem): number[]
 {
     const task = problem.Task();
@@ -58,7 +59,25 @@ export function RightTo(problem: Problem): number[]
         return [task.question.right];
     if (task.way === "order")
         return task.lines.map((_, line) => line);
-    return [1, 1, ThirdNumber(problem, "u") + ThirdNumber(problem, "v")];
+    return problem.text.id === "repair" ? [1, 1, ThirdNumber(problem, "u") + ThirdNumber(problem, "v")] : RightSetting(task);
+}
+
+// The search is slow, and equal prompts have equal answers.
+const found = new Map<string, number[]>();
+
+function RightSetting(task: SetTask): number[]
+{
+    const right = found.get(task.prompt) ?? AllSettings(task).find((values) => task.judge(values).right)!;
+    found.set(task.prompt, right);
+    return right;
+}
+
+// Every setting of the controls.
+export function AllSettings({ group, start }: SetTask): number[][]
+{
+    const { minimum, maximum, step } = group;
+    const values = Seeds((maximum - minimum) / step + 1).map((i) => minimum + i * step);
+    return start.reduce<number[][]>((all) => all.flatMap((before) => values.map((value) => [...before, value])), [[]]);
 }
 
 export function ThirdNumber(problem: Problem, name: string): number

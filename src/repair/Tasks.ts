@@ -1,8 +1,8 @@
 import { SumInWords } from "../lesson/Format";
 import type { ControlGroup } from "../lesson/Lesson";
-import { type Answer, type Question, RightAnswer, Shuffle } from "../lesson/Question";
 import { Random } from "../lesson/Random";
 import type { Vector3 } from "../lesson/Scene";
+import { MakePick, SeedOfStep } from "../problem/Pick";
 import type { Judgement, OrderTask, PickTask, SetTask, Task } from "../problem/Task";
 import { SamePoint } from "../shapes/Arrows";
 import { FromPoint, InWords, ToPoint } from "../shapes/Place";
@@ -16,19 +16,6 @@ const setPlace = 1;
 function RecipeInWords(recipe: readonly number[]): string
 {
     return InWords(ToPoint(recipe));
-}
-
-// The same seed for two steps would put their right answers at the same place.
-function SeedOfStep(seed: number, place: number): number
-{
-    return (seed + place * 10007) >>> 0;
-}
-
-function MakePick(seed: number, place: number, lesson: string, title: string, prompt: string, unshuffled: Answer[], fact: string): PickTask
-{
-    const answers = Shuffle(unshuffled, SeedOfStep(seed, place));
-    const question: Question = { seed, prompt, answers, right: RightAnswer(answers), fact };
-    return { way: "pick", lesson, title, question };
 }
 
 // The app goes on from the answer of the learner when it makes every later question true.

@@ -4,7 +4,7 @@ type: architecture
 status: approved
 version: 1.0.0
 component: "tool-visual-lab"
-date: 2026-12-24
+date: 2026-12-26
 ---
 
 # Engineering Math Visual Lab Architecture
@@ -47,8 +47,11 @@ graph TD
     Catalogue --> Singular[src/singular]
     Catalogue --> Conditioning[src/conditioning]
     Catalogue --> Repair[src/repair: final problem of Foundations]
+    Catalogue --> Sensor[src/sensor: final problem of Matrices]
     Repair --> Problem[src/problem: final problems, ways to answer, judge]
     Repair --> Shapes
+    Sensor --> Problem
+    Sensor --> Shapes
     Problem --> Lesson
     Implication --> Shapes[src/shapes]
     Quantifier --> Shapes

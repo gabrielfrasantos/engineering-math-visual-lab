@@ -14,6 +14,7 @@ import type { Problem } from "../problem/Problem";
 import { QuantifierLesson } from "../quantifier/QuantifierLesson";
 import { RankLesson } from "../rank/RankLesson";
 import { RepairProblem } from "../repair/RepairProblem";
+import { SensorProblem } from "../sensor/SensorProblem";
 import { SingularLesson } from "../singular/SingularLesson";
 
 // Every lesson, in the recommended order.
@@ -25,5 +26,5 @@ export function MakeLessons(seed: number): Lesson[]
 // The final problems, one for a track at most.
 export function MakeProblems(): Problem[]
 {
-    return [new RepairProblem()];
+    return [new RepairProblem(), new SensorProblem()];
 }

@@ -278,12 +278,12 @@ test("the lesson list keeps its titles whole beside the date of the review", asy
 const problemTitle = "Repair a false claim";
 
 // Every lesson is complete and the final problem is open.
-async function OpenFinalProblem(page: Page): Promise<void>
+async function OpenFinalProblem(page: Page, title = problemTitle, track = "Foundations"): Promise<void>
 {
     await LoadText(page, CompleteRecord());
     await page.click("#openLessons");
-    await RowOf(page, problemTitle).click();
-    await expect(page.locator("#place")).toHaveText("Final problem · Foundations");
+    await RowOf(page, title).click();
+    await expect(page.locator("#place")).toHaveText(`Final problem · ${track}`);
 }
 
 async function PickAndGoOn(page: Page, answer: string): Promise<void>
@@ -360,6 +360,63 @@ test("the learner does the final problem of Foundations", async ({ page }) =>
     await page.click("#closeLessons");
     await page.getByRole("button", { name: "Repeat with new numbers" }).click();
     await expect(page.locator("#step")).toHaveText("Step 1 of 6: Say the claim");
+});
+
+async function SetAndGoOn(page: Page, values: number[], verdict: string): Promise<void>
+{
+    await expect(page.locator("#primary")).toBeDisabled();
+    for (const [i, value] of values.entries())
+        await page.locator(`#value${i}`).fill(String(value));
+    await page.click("#primary");
+    await expect(page.locator("#paragraphs .verdict")).toContainText(verdict);
+    await ExpectNoSidewaysScroll(page);
+    await page.click("#primary");
+}
+
+test("the learner does the final problem of Matrices", async ({ page }) =>
+{
+    await OpenFinalProblem(page, "Recover the true arrow", "Matrices");
+    await expect(page.locator("#step")).toHaveText("Step 1 of 9: Read an arrow");
+    await expect(page.locator("#labels")).toContainText("your reading");
+    await SetAndGoOn(page, [3.5, 2.5, -1], "Right.");
+    await PickAndGoOn(page, "A = S R");
+    await PickAndGoOn(page, "Twice the volume, and space is mirrored");
+    await PickAndGoOn(page, "(1, 0, 1), (0, 1, 1) and (1, 1, 0)");
+    // The next visit goes on here.
+    await page.reload();
+    await expect(page.locator("#step")).toHaveText("Step 5 of 9: Recover the true arrow");
+    await SetAndGoOn(page, [-2, 1, -1], "You undid the sensor, but not the turn of the mount.");
+    await expect(page.locator("#value2")).toBeHidden();
+    await SetAndGoOn(page, [0, -1.25], "Right.");
+    await PickAndGoOn(page, "(1, 1, 0)");
+    await PickAndGoOn(page, "2, 1 and 1.25");
+    await PickAndGoOn(page, "Set 2");
+    await expect(page.locator("#paragraphs")).toContainText("8 of 9 steps are right.");
+    await expect(page.locator("#paragraphs")).toContainText("Solving equations: back in 1 day");
+    await expect(page.locator("#labels")).toContainText("after the correction");
+});
+
+test("each question of the final problem of Matrices starts with its own view", async ({ page }) =>
+{
+    await OpenFinalProblem(page, "Recover the true arrow", "Matrices");
+    const place = (name: string) => page.locator("#labels span", { hasText: new RegExp(`^${name}$`) }).evaluate((label) => (label as HTMLElement).style.translate);
+    await page.locator("#value0").fill("1");
+    const start = await place("z");
+    await page.locator("#scene canvas").press("ArrowUp");
+    await expect.poll(() => place("z")).not.toBe(start);
+    const turned = await place("z");
+    // The verdict keeps the view of the learner.
+    await page.click("#primary");
+    await expect(page.locator("#paragraphs .verdict")).toBeVisible();
+    expect(await place("z")).toBe(turned);
+    await page.click("#primary");
+    await expect(page.locator("#step")).toContainText("Step 2 of 9");
+    await expect.poll(() => place("z")).not.toBe(turned);
+    const second = await place("z");
+    await page.locator("#scene canvas").press("ArrowUp");
+    await expect.poll(() => place("z")).not.toBe(second);
+    await page.click("#resetView");
+    await expect.poll(() => place("z")).toBe(second);
 });
 
 test("a review during the final problem leads back to it", async ({ page }) =>

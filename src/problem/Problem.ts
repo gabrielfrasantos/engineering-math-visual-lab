@@ -54,6 +54,7 @@ export abstract class Problem
     protected constructor(readonly text: ProblemText)
     {
         this.tasks = this.MakeTasks(this.seed, this.answers);
+        this.UseDraft();
     }
 
     abstract ReadOuts(): ReadOut[];

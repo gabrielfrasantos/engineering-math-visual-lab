@@ -40,6 +40,13 @@ export function ImagesInWords(matrix: Matrix): string
     return `${first}, ${second} and ${third}`;
 }
 
+// Such as "(1, 0, 0), (0, 1, 0) and (0, 0, 1)".
+export function RowsInWords(matrix: Matrix): string
+{
+    const [first, second, third] = ToRows(matrix).map(InWords);
+    return `${first}, ${second} and ${third}`;
+}
+
 export function Determinant(matrix: Matrix): number
 {
     return TripleProduct(...ToColumns(matrix));

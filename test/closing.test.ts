@@ -15,6 +15,8 @@ interface Page
     session: Session;
     lessons: Lesson[];
     problem: Problem;
+    // The final problem of Matrices.
+    sensor: Problem;
 }
 
 function OpenPage(): Page
@@ -23,12 +25,12 @@ function OpenPage(): Page
     const shelf = { Get: (key: string) => texts.get(key), Put: (key: string, text: string) => texts.set(key, text) !== undefined };
     const session = new Session(lessons, MakeLessons(4), shelf, { Seed: () => 7, Now: () => now }, problems);
     session.Start();
-    return { session, lessons, problem: problems[0]! };
+    return { session, lessons, problem: problems[0]!, sensor: problems[1]! };
 }
 
-function CompleteTrack({ session, lessons }: Page): void
+function CompleteTrack({ session, lessons }: Page, track = "Foundations"): void
 {
-    for (const lesson of lessons.filter((each) => each.text.track === "Foundations"))
+    for (const lesson of lessons.filter((each) => each.text.track === track))
         for (const step of ["predict", "check"] as const)
         {
             AdvanceTo(lesson, step);
@@ -130,6 +132,26 @@ describe("the final problem in the progress", () =>
         const next = OpenPage();
         expect(next.session.Notice()).toBe("These parts changed with an update and start again: Repair a false claim.");
         expect(next.problem.Place()).toBe(0);
+    });
+
+    it("keeps the two final problems apart", () =>
+    {
+        const page = OpenPage();
+        CompleteTrack(page);
+        expect(page.session.Missing(page.sensor)).toHaveLength(9);
+        CompleteTrack(page, "Matrices");
+        expect(page.session.Missing(page.sensor)).toEqual([]);
+        now += 2 * day;
+        Answer(page, RightTo(page.problem));
+        const sensor = { ...page, problem: page.sensor };
+        Answer(sensor, [-2.5, 0, 0.5]);
+        Answer(sensor, RightTo(page.sensor));
+
+        const next = OpenPage();
+        expect(next.session.OpenProblem()).toBe(next.sensor);
+        expect([next.problem.Mark(), next.sensor.Mark()]).toEqual([page.problem.Mark(), page.sensor.Mark()]);
+        expect(next.sensor.Place()).toBe(2);
+        expect(next.lessons.filter((lesson) => next.session.DaysUntilReview(lesson) === 1).map((lesson) => lesson.text.id)).toEqual(["linear"]);
     });
 
     it("closes and forgets its answers when the learner erases the progress", () =>

@@ -4,7 +4,7 @@ type: design
 status: approved
 version: 1.1.0
 component: "tool-visual-lab"
-date: 2026-12-25
+date: 2026-12-26
 ---
 
 | Field     | Value                              |
@@ -535,7 +535,7 @@ Every claim comes back at least once. A claim that went wrong comes back sooner.
 
 ### Part K — The final problems
 
-> **Status of this part:** approved. The Foundations problem is built. The Matrices problem is not.
+> **Status of this part:** approved and built.
 
 A final problem closes a track. It is one task in several steps, and each step uses one lesson of the track. It teaches no new claim.
 It opens when every lesson of its track is complete. Before that, the lesson list shows it with the lessons that are missing.
@@ -603,11 +603,11 @@ The last screen names the hypothesis: *linear independence*.
 | 1    | M1     | Set  | "The true arrow is (2, 1, 1). Set the reading."                                                                                       | (3.5, 2.5, −1)                                  | (2, 1, 1) *(the true arrow)*. (3.5, 2.5, 1) *(the sign of the third reading is lost)*. Any other numbers: they are not the recipe (2, 1, 1) of the three readings. |
 | 2    | M2     | Pick | "The mount turns the true arrow by a quarter turn about z, from x to y. Then the sensor reads it. R is the turn. Which matrix does both?" | "A = S R."                                      | "A = R S." *(reads the product from left to right)* "Both products are the same matrix." *(takes the order as free)* |
 | 3    | M3     | Pick | "All true arrows with a length of 1 or less fill a ball. What do their readings fill, after A?"                                                      | "Twice the volume, and space is mirrored."      | "Twice the volume, and space is not mirrored." *(the sign is lost)* "Half the volume, and space is mirrored." *(the minus sign taken for a loss of volume)* "The same volume. A turn changes no volume." *(the sensor is forgotten)* |
-| 4    | M4     | Pick | "The z axis of the sensor is old. You can check A with three known arrows, the poses. Which set finds all nine numbers?"              | "(1, 0, 1), (0, 1, 1) and (1, 1, 0)."           | "(1, 0, 1), (0, 1, 1) and (1, 1, 2)." "(1, 0, 0), (0, 1, 0) and (1, 1, 0)." *(in both, the third pose is the sum of the others)* "Every set. Three poses are enough." *(counts poses for dimensions)* |
+| 4    | M4     | Pick | "The z axis of the sensor is old, so A can have changed. You can check A with three known arrows, the poses. Which set finds all nine numbers of A?"              | "(1, 0, 1), (0, 1, 1) and (1, 1, 0)."           | "(1, 0, 1), (0, 1, 1) and (1, 1, 2)." "(1, 0, 0), (0, 1, 0) and (1, 1, 0)." *(in both, the third pose is the sum of the others)* "Every set. Three poses are enough." *(counts poses for dimensions)* |
 | 5    | M5     | Set  | "The mounted sensor reads (−2.5, 0.5, 1). Set the true arrow. Use A as the maker gives it."                                           | (1, 2, −1)                                      | (−2.5, 0.5, 1) *(the reading)*. (−2, 1, −1) *(the mount is left out)*. Any other arrow: the verdict shows its reading beside the given one. |
 | 6    | M6     | Set  | "The third row of A is now (0, b, c). Three poses give noisy third readings. Set b and c for the closest fit."                       | b = 0, c = −1.25                                | A fit through two readings that misses the third one. Any other fit: its error is not perpendicular to the plane of all fits. |
-| 7    | M7     | Pick | "The symmetric matrix E collects the squared errors of many later readings. Along which direction is the error largest?"             | "(1, 1, 0)."                                    | "(1, −1, 0)." and "(0, 0, 1)." *(E stretches them, but less)* "(1, 0, 0)." *(the largest number of E, but E does not keep this direction)* |
-| 8    | M8     | Pick | "A sends (1, −1, 0) to (2, 2, 0), (1, 1, 0) to (−1, 1, 0) and (0, 0, 1) to (0, 0, −1.25). The images are perpendicular too. Which sizes do the stretch factors of A have?"                               | "2, 1 and 1.25."                                | "2.828, 1.414 and 1.25." *(not divided by the length of the arrow)* "1, 1 and 1. A turn changes no length." *(the stretch between the turns is forgotten)* |
+| 7    | M7     | Pick | "The symmetric matrix E collects the squared errors of many later readings: along a direction d of length 1, the mean squared error is d · E d. Along which direction is the error largest?"             | "(1, 1, 0)."                                    | "(1, −1, 0)." and "(0, 0, 1)." *(E stretches them, but less)* "(1, 0, 0)." *(the largest number of E, but E does not keep this direction)* |
+| 8    | M8     | Pick | "A sends u = (1, −1, 0) to (2, 2, 0), v = (1, 1, 0) to (−1, 1, 0) and w = (0, 0, 1) to (0, 0, −1.25). The images are perpendicular too. Which sizes do the stretch factors of A have?"                               | "2, 1 and 1.25."                                | "2.828, 1.414 and 1.25." *(not divided by the length of the arrow)* "1, 1 and 1. A turn changes no length." *(the stretch between the turns is forgotten)* |
 | 9    | M9     | Pick | "Each of three pose sets has its own matrix, with these stretch factors. Which set gives the smallest limit on the growth of a relative error?" | "Set 2: 1.5, 1 and 0.5."                         | "Set 1: 1.2, 0.8 and 0.3." *(the smallest factors)* "Set 3: 3, 2 and 0.6." *(the largest smallest factor)* |
 
 The numbers behind the steps:
@@ -620,7 +620,13 @@ The numbers behind the steps:
 - **Step 8:** the question asks for sizes, because A mirrors space and one factor is negative.
 - **Step 9:** the limits are 1.5 / 0.5 = 3, 1.2 / 0.3 = 4 and 3 / 0.6 = 5.
 
-The scene of the last screen shows the stretched ball of the readings, then the round ball after the correction.
+The scene of the last screen shows the stretched ball of the readings beside the round ball after the correction.
+
+The scene of step 6 shows the space of the three readings, with the letters of M6. The point p holds the readings, the plane holds all fits,
+r is the fit of the learner and q is the closest fit. After a wrong answer in step 4, the scene shows the chosen poses and the one plane that holds them.
+
+Each step has its own start view, because each scene has other arrows. The app picks the view in which the names hide each other least and
+no arrow points at the learner. The view stays the same from the question to the verdict. If the learner turned the scene, the next question starts with its own view.
 
 **Controls of the "Set" steps:**
 
@@ -643,7 +649,7 @@ The scene of the last screen shows the stretched ball of the readings, then the 
 | The noise of step 6          | (0.25, −0.25, 0.25) or its opposite.                                                                         |
 | True arrows of steps 1 and 5 | Three whole numbers from −2 to 2, none of them 0. The two arrows differ.                                     |
 | E                            | (m, n, 0), (n, m, 0) and (0, 0, k). The three factors m + n, m − n and k are different whole numbers, 1 to 6. |
-| The pose sets of step 9      | Three different condition numbers from 3 to 8. Neither the smallest factors nor the largest smallest factor belong to the right set. |
+| The pose sets of step 9      | Three different condition numbers from 3 to 8, in any order. Neither the smallest factors nor the largest smallest factor belong to the right set. |
 
 Each decision is exact: the nearest wrong case is one step of a control away, so rounding never decides. The fixed numbers above are the
 fallback set.
